@@ -1,5 +1,5 @@
-# Bikin APK Reu otomatis tiap ada push ke main/master (atau klik "Run workflow" manual).
-# Hasil: tab Actions -> klik build yang hijau -> bagian Artifacts -> "Reu-apk".
+# Bikin APK Rulvix otomatis tiap ada push ke main/master (atau klik "Run workflow" manual).
+# Hasil: tab Actions -> klik build yang hijau -> bagian Artifacts -> "Rulvix-apk".
 #
 # Secret WAJIB (Settings -> Secrets and variables -> Actions):
 #   API_KEY  = API key TMDB lu
@@ -53,10 +53,10 @@ jobs:
             STORE_PASS="$RELEASE_STORE_PASSWORD"; KEY_ALIAS="$RELEASE_KEY_ALIAS"; KEY_PASS="$RELEASE_KEY_PASSWORD"
           else
             echo "Keystore sendiri belum ada, bikin kunci sementara (APK tetap bisa diinstal)."
-            STORE_PASS="reu$(openssl rand -hex 12)"; KEY_ALIAS="reu"; KEY_PASS="$STORE_PASS"
+            STORE_PASS="rulvix$(openssl rand -hex 12)"; KEY_ALIAS="rulvix"; KEY_PASS="$STORE_PASS"
             keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
               -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -dname "CN=Reu, O=Reu"
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -dname "CN=Rulvix, O=Rulvix"
           fi
           {
             echo "sdk.dir=$ANDROID_HOME"
@@ -80,11 +80,11 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$apksigner" verify --print-certs "$apk"
-          cp "$apk" Reu.apk
+          cp "$apk" Rulvix.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Reu-apk
-          path: Reu.apk
+          name: Rulvix-apk
+          path: Rulvix.apk
           if-no-files-found: error

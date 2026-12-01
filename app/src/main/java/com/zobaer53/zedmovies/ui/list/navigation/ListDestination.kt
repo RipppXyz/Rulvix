@@ -16,9 +16,15 @@ object ListDestination : zedMoviesNavigationDestination {
     override val destination = "list_destination"
 
     const val mediaTypeArgument = "mediaType"
-    val routeWithArgument = "$route/{$mediaTypeArgument}"
+    const val kindArgument = "kind"
+    const val KindBoth = "both"
+    const val KindMovie = "movie"
+    const val KindTv = "tv"
+    val routeWithArgument = "$route/{$mediaTypeArgument}?$kindArgument={$kindArgument}"
 
-    fun createNavigationRoute(mediaType: MediaType.Common) = "$route/${mediaType.mediaType}"
+    /** [kind] limits the list to movies or TV shows; the default shows both tabs as before. */
+    fun createNavigationRoute(mediaType: MediaType.Common, kind: String = KindBoth) =
+        "$route/${mediaType.mediaType}?$kindArgument=$kind"
 
     fun fromSavedStateHandle(savedStateHandle: SavedStateHandle) = MediaType.Common[
         checkNotNull(savedStateHandle[mediaTypeArgument]) { MediaTypeNullMessage }
@@ -31,10 +37,15 @@ fun NavGraphBuilder.listGraph(
 ) = composable(
     route = ListDestination.routeWithArgument,
     arguments = listOf(
-        navArgument(ListDestination.mediaTypeArgument) { type = NavType.StringType }
+        navArgument(ListDestination.mediaTypeArgument) { type = NavType.StringType },
+        navArgument(ListDestination.kindArgument) {
+            type = NavType.StringType
+            defaultValue = ListDestination.KindBoth
+        }
     )
-) {
+) { entry ->
     ListRoute(
+        kind = entry.arguments?.getString(ListDestination.kindArgument) ?: ListDestination.KindBoth,
         onBackButtonClick = onBackButtonClick,
         onMovieClick = { onNavigateToDetailsDestination(MediaType.Details.Movie(it)) },
         onTvShowClick = { onNavigateToDetailsDestination(MediaType.Details.TvShow(it)) }

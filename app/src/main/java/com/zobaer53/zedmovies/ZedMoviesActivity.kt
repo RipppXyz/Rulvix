@@ -9,6 +9,12 @@ import android.os.Build
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.zobaer53.zedmovies.ui.RulvixIntro
 import com.zobaer53.zedmovies.ui.zedMoviesApp
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -28,7 +34,12 @@ class zedMoviesActivity : ComponentActivity() {
         }
 
         setContent {
-            zedMoviesApp()
+            // Saved so rotation or process-restore of the same launch doesn't replay the intro.
+            var showIntro by rememberSaveable { mutableStateOf(true) }
+            Box {
+                zedMoviesApp()
+                if (showIntro) RulvixIntro(onFinished = { showIntro = false })
+            }
         }
     }
 }

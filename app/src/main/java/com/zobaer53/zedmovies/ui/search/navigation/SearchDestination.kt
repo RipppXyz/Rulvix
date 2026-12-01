@@ -14,10 +14,12 @@ object SearchDestination : zedMoviesNavigationDestination {
 }
 
 fun NavGraphBuilder.searchGraph(
+    onBackButtonClick: () -> Unit,
     onNavigateToListDestination: (MediaType.Common) -> Unit,
     onNavigateToDetailsDestination: (MediaType.Details) -> Unit
 ) = composable(route = SearchDestination.route) {
     SearchRoute(
+        onBackClick = onBackButtonClick,
         onSeeAllClick = onNavigateToListDestination,
         onMovieClick = { onNavigateToDetailsDestination(MediaType.Details.Movie(it)) },
         onTvShowClick = { onNavigateToDetailsDestination(MediaType.Details.TvShow(it)) }

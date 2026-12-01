@@ -33,7 +33,7 @@ internal fun MovieDetailsItem(
                 stringResource(id = R.string.details_runtime_text, runtime.toString())
             },
             genres = genres.asNames(),
-            voteAverage = 0.0,
+            voteAverage = voteAverage,
             credits = credits,
             trailerKey = trailerKey,
             isWishlisted = isWishlisted,

@@ -19,6 +19,8 @@
         <activity
             android:name=".ui.webview.WebViewActivity"
             android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:theme="@style/Theme.NoActionbar.FullScreen.zedMovies"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustPan"/>

@@ -1,34 +1,52 @@
 
 package com.zobaer53.zedmovies.ui.home
 
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zobaer53.zedmovies.R
+import com.zobaer53.zedmovies.data.model.MediaType
+import com.zobaer53.zedmovies.ui.component.PosterItem
+import com.zobaer53.zedmovies.ui.component.PosterPlaceholder
+import com.zobaer53.zedmovies.ui.component.RankedPosterCard
+import com.zobaer53.zedmovies.ui.component.RulvixHeader
+import com.zobaer53.zedmovies.ui.component.SectionHeader
+import com.zobaer53.zedmovies.ui.component.SmallPosterCard
+import com.zobaer53.zedmovies.ui.component.appear
+import com.zobaer53.zedmovies.ui.component.asPoster
+import com.zobaer53.zedmovies.ui.component.redGlow
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesSwipeRefresh
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
-import com.zobaer53.zedmovies.data.model.MediaType
-import com.zobaer53.zedmovies.data.model.Movie
-import com.zobaer53.zedmovies.data.model.TvShow
-import com.zobaer53.zedmovies.ui.smallcomponent.MoviesAndTvShowsContainer
-import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asUserMessage
-import com.zobaer53.zedmovies.ui.home.component.UpcomingMoviesContainer
+
+/** What the "See all" buttons open: the list type plus which kind of titles it shows. */
+private const val KindMovie = "movie"
+private const val KindTv = "tv"
 
 @Composable
 internal fun HomeRoute(
-    onSeeAllClick: (MediaType.Common) -> Unit,
+    onSeeAllClick: (MediaType.Common, String) -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
+    onSearchClick: () -> Unit,
+    onBellClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -38,9 +56,9 @@ internal fun HomeRoute(
         onSeeAllClick = onSeeAllClick,
         onMovieClick = onMovieClick,
         onTvShowClick = onTvShowClick,
+        onSearchClick = onSearchClick,
+        onBellClick = onBellClick,
         onRefresh = { viewModel.onEvent(HomeEvent.Refresh) },
-        onRetry = { viewModel.onEvent(HomeEvent.Retry) },
-        onOfflineModeClick = { viewModel.onEvent(HomeEvent.ClearError) },
         modifier = modifier
     )
 }
@@ -48,124 +66,113 @@ internal fun HomeRoute(
 @Composable
 private fun HomeScreen(
     uiState: HomeUiState,
-    onSeeAllClick: (MediaType.Common) -> Unit,
+    onSeeAllClick: (MediaType.Common, String) -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
+    onSearchClick: () -> Unit,
+    onBellClick: () -> Unit,
     onRefresh: () -> Unit,
-    onRetry: () -> Unit,
-    onOfflineModeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ZedMoviesSwipeRefresh(
-        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-        isRefreshing = uiState.isLoading,
-        onRefresh = onRefresh
+    val trending = uiState.movies[MediaType.Movie.Trending].orEmpty().map { it.asPoster() }
+    val popularMovies = uiState.movies[MediaType.Movie.Popular].orEmpty().map { it.asPoster() }
+    val popularTvShows = uiState.tvShows[MediaType.TvShow.Popular].orEmpty().map { it.asPoster() }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .redGlow(zedMoviesTheme.colors.accent)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
     ) {
-        if (uiState.error != null) {
-          /*  zedMoviesCenteredError(
-                errorMessage = uiState.error.asUserMessage(),
-                onRetry = onRetry,
-                shouldShowOfflineMode = uiState.isOfflineModeAvailable,
-                onOfflineModeClick = onOfflineModeClick
-            )*/
-            if(uiState.movies.containsKey(MediaType.Movie.Discover)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "--- Dis")
-            }else if(uiState.movies.containsKey(MediaType.Movie.TopRated)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "--- top")
-            }
-            else if(uiState.movies.containsKey(MediaType.Movie.NowPlaying)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "---- now playing")
-
-            }else if(uiState.movies.containsKey(MediaType.Movie.Upcoming)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "--- upcomig")
-
-            }else if(uiState.movies.containsKey(MediaType.Movie.Popular)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "--- popular")
-
-            }else if(uiState.movies.containsKey(MediaType.Movie.Trending)){
-                Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                        " asUserMessage ${uiState.error?.asUserMessage()} " +
-                        " localizedMessage ${uiState.error?.cause}" +
-                        "---- trending")
+        RulvixHeader(onSearchClick = onSearchClick, onBellClick = onBellClick)
+        ZedMoviesSwipeRefresh(isRefreshing = uiState.isLoading, onRefresh = onRefresh) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
+            ) {
+                item {
+                    SectionHeader(
+                        title = stringResource(id = R.string.trending_now),
+                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Trending, KindMovie) }
+                    )
+                }
+                item {
+                    PosterRow(isLoading = trending.isEmpty() && uiState.isLoading, itemWidth = 122, aspect = 0.68f) {
+                        itemsIndexed(items = trending.take(10), key = { _, poster -> poster.id }) { index, item ->
+                            RankedPosterCard(
+                                rank = index + 1,
+                                item = item,
+                                onClick = { onMovieClick(item.id) },
+                                modifier = Modifier.appear(index)
+                            )
+                        }
+                    }
+                }
+                item {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SectionHeader(
+                        title = stringResource(id = R.string.popular_movies),
+                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Popular, KindMovie) }
+                    )
+                }
+                item {
+                    SmallRow(
+                        items = popularMovies,
+                        isLoading = uiState.isLoading,
+                        onClick = onMovieClick
+                    )
+                }
+                item {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SectionHeader(
+                        title = stringResource(id = R.string.popular_tv_shows),
+                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Popular, KindTv) }
+                    )
+                }
+                item {
+                    SmallRow(
+                        items = popularTvShows,
+                        isLoading = uiState.isLoading,
+                        onClick = onTvShowClick
+                    )
+                }
             }
         }
-
-       // } else {
-            HomeContent(
-                movies = uiState.movies,
-                tvShows = uiState.tvShows,
-                onSeeAllClick = onSeeAllClick,
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
-            )
-      //  }
     }
 }
 
 @Composable
-private fun HomeContent(
-    movies: Map<MediaType.Movie, List<Movie>>,
-    tvShows: Map<MediaType.TvShow, List<TvShow>>,
-    onSeeAllClick: (MediaType.Common) -> Unit,
-    onMovieClick: (Int) -> Unit,
-    onTvShowClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+private fun PosterRow(
+    isLoading: Boolean,
+    itemWidth: Int,
+    aspect: Float,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.extraMedium),
-        contentPadding = PaddingValues(vertical = zedMoviesTheme.spacing.extraMedium)
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
-        item {
-            UpcomingMoviesContainer(
-                movies = movies[MediaType.Movie.Upcoming].orEmpty(),
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.Upcoming) },
-                onMovieClick = onMovieClick
-            )
+        if (isLoading) {
+            items(count = 4) { PosterPlaceholder(width = itemWidth, aspect = aspect) }
+        } else {
+            content()
         }
-        item {
-            MoviesAndTvShowsContainer(
-                titleResourceId = R.string.top_rated,
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.TopRated) },
-                movies = movies[MediaType.Movie.TopRated].orEmpty(),
-                tvShows = tvShows[MediaType.TvShow.TopRated].orEmpty(),
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
-            )
-        }
-        item {
-            MoviesAndTvShowsContainer(
-                titleResourceId = R.string.most_popular,
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.Popular) },
-                movies = movies[MediaType.Movie.Popular].orEmpty(),
-                tvShows = tvShows[MediaType.TvShow.Popular].orEmpty(),
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
-            )
-        }
-        item {
-            MoviesAndTvShowsContainer(
-                titleResourceId = R.string.now_playing,
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.NowPlaying) },
-                movies = movies[MediaType.Movie.NowPlaying].orEmpty(),
-                tvShows = tvShows[MediaType.TvShow.NowPlaying].orEmpty(),
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
+    }
+}
+
+@Composable
+private fun SmallRow(
+    items: List<PosterItem>,
+    isLoading: Boolean,
+    onClick: (Int) -> Unit
+) {
+    PosterRow(isLoading = items.isEmpty() && isLoading, itemWidth = 94, aspect = 0.67f) {
+        itemsIndexed(items = items.take(12), key = { _, poster -> poster.id }) { index, item ->
+            SmallPosterCard(
+                item = item,
+                onClick = { onClick(item.id) },
+                modifier = Modifier.appear(index)
             )
         }
     }

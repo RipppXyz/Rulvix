@@ -1,11 +1,13 @@
+
 package com.zobaer53.zedmovies.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
-import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
-import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
 import com.zobaer53.zedmovies.R
+import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
+import com.zobaer53.zedmovies.ui.movies.navigation.MoviesDestination
+import com.zobaer53.zedmovies.ui.tvshows.navigation.TvShowsDestination
+import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
 
 enum class TopLevelDestination(
     override val route: String,
@@ -19,11 +21,17 @@ enum class TopLevelDestination(
         iconResourceId = R.drawable.ic_home,
         textResourceId = R.string.home
     ),
-    Search(
-        route = SearchDestination.route,
-        destination = SearchDestination.destination,
-        iconResourceId = R.drawable.ic_search,
-        textResourceId = R.string.search
+    Movies(
+        route = MoviesDestination.route,
+        destination = MoviesDestination.destination,
+        iconResourceId = R.drawable.ic_film,
+        textResourceId = R.string.movies
+    ),
+    TvShows(
+        route = TvShowsDestination.route,
+        destination = TvShowsDestination.destination,
+        iconResourceId = R.drawable.ic_tv,
+        textResourceId = R.string.tv_shows
     ),
     Wishlist(
         route = WishlistDestination.route,
@@ -31,5 +39,4 @@ enum class TopLevelDestination(
         iconResourceId = R.drawable.ic_wishlist,
         textResourceId = R.string.wishlist
     )
-
 }

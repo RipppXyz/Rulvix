@@ -61,6 +61,7 @@ import com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesCenteredError
 
 @Composable
 internal fun SearchRoute(
+    onBackClick: () -> Unit,
     onSeeAllClick: (MediaType.Common) -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
@@ -72,6 +73,7 @@ internal fun SearchRoute(
     val searchTvShows = uiState.searchTvShows.collectAsLazyPagingItems()
     SearchScreen(
         modifier = modifier,
+        onBackClick = onBackClick,
         uiState = uiState,
         searchMovies = searchMovies,
         searchTvShows = searchTvShows,
@@ -93,6 +95,7 @@ internal fun SearchRoute(
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun SearchScreen(
+    onBackClick: () -> Unit,
     uiState: SearchUiState,
     searchMovies: LazyPagingItems<Movie>,
     searchTvShows: LazyPagingItems<TvShow>,
@@ -128,12 +131,19 @@ private fun SearchScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .fillMaxSize()
     ) {
-        SearchTextField(
-            query = uiState.query,
-            onQueryChange = onQueryChange,
-            activeFilterCount = activeFilters.size,
-            onFiltersClick = { isFiltersSheetOpen = true }
-        )
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier.padding(start = zedMoviesTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesBackButton(onClick = onBackClick)
+            SearchTextField(
+                modifier = Modifier.weight(1f),
+                query = uiState.query,
+                onQueryChange = onQueryChange,
+                activeFilterCount = activeFilters.size,
+                onFiltersClick = { isFiltersSheetOpen = true }
+            )
+        }
         AnimatedVisibility(visible = activeFilters.isNotEmpty()) {
             Column(modifier = Modifier.padding(bottom = zedMoviesTheme.spacing.small)) {
                 ActiveFiltersRow(
@@ -286,7 +296,7 @@ private fun SearchTextField(
     zedMoviesTextField(
         modifier = modifier
             .padding(
-                start = zedMoviesTheme.spacing.extraMedium,
+                start = zedMoviesTheme.spacing.smallMedium,
                 top = zedMoviesTheme.spacing.small,
                 end = zedMoviesTheme.spacing.extraMedium,
                 bottom = zedMoviesTheme.spacing.extraMedium

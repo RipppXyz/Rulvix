@@ -176,19 +176,30 @@ internal fun DetailsItem(
                                 horizontalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.small),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (voteAverage > 0.0) {
+                                    RatingItem("", "", "", rating = voteAverage)
+                                }
                                 RatingItem(
                                     type,
                                     title,
                                     releaseDate.year,
-                                    rating = voteAverage,
+                                    rating = 0.0,
                                     tmdbId = id,
-                                    playLabel = playLabel
+                                    playLabel = playLabel,
+                                    locked = !releaseDate.isReleased
                                 )
                                 if (trailerKey != null) TrailerItem(trailerKey = trailerKey)
                             }
-                            if (playCaption != null) {
+                            val caption = if (releaseDate.isReleased) {
+                                playCaption
+                            } else if (releaseDate.fullDate.isNotEmpty()) {
+                                stringResource(id = R.string.not_released_on, releaseDate.fullDate)
+                            } else {
+                                stringResource(id = R.string.not_released_yet)
+                            }
+                            if (caption != null) {
                                 Text(
-                                    text = playCaption,
+                                    text = caption,
                                     style = zedMoviesTheme.typography.medium.h6,
                                     color = zedMoviesTheme.colors.textSecondary
                                 )

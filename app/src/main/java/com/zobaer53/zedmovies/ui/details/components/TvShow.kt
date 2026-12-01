@@ -35,7 +35,7 @@ internal fun TvShowDetailsItem(
                 stringResource(id = R.string.details_runtime_text, episodeRunTime.toString())
             },
             genres = genres.asNames(),
-            voteAverage = 0.0,
+            voteAverage = voteAverage,
             credits = credits,
             trailerKey = trailerKey,
             isWishlisted = isWishlisted,

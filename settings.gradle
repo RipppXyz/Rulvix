@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Reu"
+rootProject.name = "Rulvix"
 include ':app'
 include ':adblock-client'
 include ':ad-filter'

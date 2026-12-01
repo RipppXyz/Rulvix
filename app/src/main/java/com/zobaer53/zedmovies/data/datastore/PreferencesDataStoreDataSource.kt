@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.zobaer53.zedmovies.data.datastore.util.Constants.CONTENT_LANGUAGE_KEY
+import com.zobaer53.zedmovies.data.datastore.util.Constants.SEEN_RELEASE_IDS_KEY
 import com.zobaer53.zedmovies.data.datastore.util.getDefaultLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -26,5 +27,14 @@ class PreferencesDataStoreDataSource @Inject constructor(
 
     suspend fun setContentLanguage(contentLanguage: String) = dataStore.edit { preferences ->
         preferences[CONTENT_LANGUAGE_KEY] = contentLanguage
+    }
+
+    /** Ids of the new releases the user has already looked at in the notifications screen. */
+    fun getSeenReleaseIds(): Flow<Set<String>> = dataStore.data.map { preferences ->
+        preferences[SEEN_RELEASE_IDS_KEY] ?: emptySet()
+    }
+
+    suspend fun addSeenReleaseIds(ids: Collection<String>) = dataStore.edit { preferences ->
+        preferences[SEEN_RELEASE_IDS_KEY] = (preferences[SEEN_RELEASE_IDS_KEY] ?: emptySet()) + ids
     }
 }

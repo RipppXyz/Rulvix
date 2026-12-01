@@ -7,29 +7,30 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Cool neutrals with the brand's cyan (from the launcher icon), darkened to #007C86 so it reads
-// as text on the light background (4.6:1).
-private val LightPrimary = Color(0xFFF5F6FA)
-private val LightPrimaryVariant = Color(0xFFE4E7F0)
-private val LightAccent = Color(0xFF007C86)
-private val LightAccentContainer = Color(0xFFD5EDEF)
-private val LightSecondary = Color(0xFF00875A)
+// Rulvix palette, taken from the logo: near-black surfaces with a red tint and a vivid red accent.
+// Light accent is darkened to #C4001A so it reads as text on the light background (6:1);
+// dark accent is the logo's bright red, lightened a touch to #FF3B3B for the same reason on black.
+private val LightPrimary = Color(0xFFFFF7F6)
+private val LightPrimaryVariant = Color(0xFFF9E8E7)
+private val LightAccent = Color(0xFFC4001A)
+private val LightAccentContainer = Color(0xFFFFD9D6)
+private val LightSecondary = Color(0xFF9E420D)
 private val LightSecondaryVariant = Color(0xFFFFB020)
-private val LightError = Color(0xFFC62828)
-private val LightTextPrimary = Color(0xFF12141C)
-private val LightTextPrimaryVariant = Color(0xFF2A2D38)
-private val LightTextSecondary = Color(0xFF565C6B)
+private val LightError = Color(0xFF8C1D18)
+private val LightTextPrimary = Color(0xFF1F1213)
+private val LightTextPrimaryVariant = Color(0xFF3A2628)
+private val LightTextSecondary = Color(0xFF6B5658)
 
-private val DarkPrimary = Color(0xFF1F1D2B)
-private val DarkPrimaryVariant = Color(0xFF252836)
-private val DarkAccent = Color(0xFF12CDD9)
-private val DarkAccentContainer = Color(0xFF173A45)
-private val DarkSecondary = Color(0xFF22B07D)
+private val DarkPrimary = Color(0xFF0A0505)
+private val DarkPrimaryVariant = Color(0xFF1A0E0F)
+private val DarkAccent = Color(0xFFFF3B3B)
+private val DarkAccentContainer = Color(0xFF3D0B10)
+private val DarkSecondary = Color(0xFFFFB27A)
 private val DarkSecondaryVariant = Color(0xFFFFB020)
-private val DarkError = Color(0xFFFB4141)
-private val DarkTextPrimary = Color(0xFFFFFBFF)
-private val DarkTextPrimaryVariant = Color(0xFFEBEBEF)
-private val DarkTextSecondary = Color(0xFF92929D)
+private val DarkError = Color(0xFFFFB4A8)
+private val DarkTextPrimary = Color(0xFFFFF4F3)
+private val DarkTextPrimaryVariant = Color(0xFFF2E1E0)
+private val DarkTextSecondary = Color(0xFFB9A3A3)
 
 /** Behind chips drawn on posters and backdrops, whatever the theme. */
 private val MediaScrim = Color(0x99000000)

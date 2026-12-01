@@ -7,7 +7,8 @@ import java.time.format.DateTimeFormatter
 
 internal fun LocalDate.asReleaseDate() = ReleaseDate(
     fullDate = format(FullDatePattern),
-    year = year.toString()
+    year = year.toString(),
+    epochDay = toJavaLocalDate().toEpochDay()
 )
 
 private fun LocalDate.format(pattern: String): String =

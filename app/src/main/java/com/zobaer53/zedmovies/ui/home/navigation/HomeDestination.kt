@@ -13,12 +13,16 @@ object HomeDestination : zedMoviesNavigationDestination {
 }
 
 fun NavGraphBuilder.homeGraph(
-    onNavigateToListDestination: (MediaType.Common) -> Unit,
-    onNavigateToDetailsDestination: (MediaType.Details) -> Unit
+    onNavigateToListDestination: (MediaType.Common, String) -> Unit,
+    onNavigateToDetailsDestination: (MediaType.Details) -> Unit,
+    onSearchClick: () -> Unit,
+    onBellClick: () -> Unit
 ) = composable(route = HomeDestination.route) {
     HomeRoute(
         onSeeAllClick = onNavigateToListDestination,
         onMovieClick = { onNavigateToDetailsDestination(MediaType.Details.Movie(it)) },
-        onTvShowClick = { onNavigateToDetailsDestination(MediaType.Details.TvShow(it)) }
+        onTvShowClick = { onNavigateToDetailsDestination(MediaType.Details.TvShow(it)) },
+        onSearchClick = onSearchClick,
+        onBellClick = onBellClick
     )
 }

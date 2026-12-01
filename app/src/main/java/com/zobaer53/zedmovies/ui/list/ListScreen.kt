@@ -17,6 +17,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesTopAppBar
 import com.zobaer53.zedmovies.data.model.MediaType.Common.Upcoming
+import com.zobaer53.zedmovies.ui.list.navigation.ListDestination
 import com.zobaer53.zedmovies.data.model.Movie
 import com.zobaer53.zedmovies.data.model.TvShow
 import com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesBackButton
@@ -27,6 +28,7 @@ import com.zobaer53.zedmovies.ui.list.util.asTitleResourceId
 
 @Composable
 internal fun ListRoute(
+    kind: String,
     onBackButtonClick: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
@@ -38,6 +40,7 @@ internal fun ListRoute(
     val tvShows = uiState.tvShows.collectAsLazyPagingItems()
     ListScreen(
         modifier = modifier,
+        kind = kind,
         uiState = uiState,
         movies = movies,
         tvShows = tvShows,
@@ -50,6 +53,7 @@ internal fun ListRoute(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ListScreen(
+    kind: String,
     uiState: ListUiState,
     movies: LazyPagingItems<Movie>,
     tvShows: LazyPagingItems<TvShow>,
@@ -81,8 +85,24 @@ private fun ListScreen(
                 )
             }
 
-            else -> {
-                MediaTabPager(
+            else -> when (kind) {
+                ListDestination.KindMovie -> MoviesContainer(
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                    movies = movies,
+                    onClick = onMovieClick
+                )
+
+                ListDestination.KindTv -> TvShowsContainer(
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                    tvShows = tvShows,
+                    onClick = onTvShowClick
+                )
+
+                else -> MediaTabPager(
                     modifier = Modifier
                         .padding(innerPadding)
                         .consumeWindowInsets(innerPadding),
