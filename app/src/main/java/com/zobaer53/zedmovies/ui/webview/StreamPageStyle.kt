@@ -190,6 +190,24 @@ val STREAM_DOCUMENT_START_SCRIPT = """
     }
   }
 
+  // Ganti server memuat ulang video dari awal: ingat posisi terakhir (per halaman, di
+  // sessionStorage) dan kembalikan saat video baru siap dan masih di awal.
+  function resumeKey() { return 'nfx_resume:' + location.pathname; }
+  function rememberTime(video) {
+    try {
+      var t = video.currentTime || 0, d = video.duration || 0;
+      if (t > 15 && d > 0 && t / d < 0.95) sessionStorage.setItem(resumeKey(), String(Math.floor(t)));
+    } catch (e) {}
+  }
+  document.addEventListener('loadedmetadata', function (e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    try {
+      var saved = Number(sessionStorage.getItem(resumeKey()) || 0);
+      if (saved > 15 && v.currentTime < 3 && v.duration > saved + 10) v.currentTime = saved;
+    } catch (e2) {}
+  }, true);
+
   var lastRecord = 0;
   document.addEventListener('timeupdate', function (e) {
     if (e.target && e.target.tagName === 'VIDEO') {
@@ -198,7 +216,7 @@ val STREAM_DOCUMENT_START_SCRIPT = """
     var now = Date.now();
     if (now - lastRecord < 3000) return;
     lastRecord = now;
-    if (e.target && e.target.tagName === 'VIDEO') recordVideoProgress(e.target);
+    if (e.target && e.target.tagName === 'VIDEO') { recordVideoProgress(e.target); rememberTime(e.target); }
   }, true);
   document.addEventListener('playing', function (e) {
     if (e.target && e.target.tagName === 'VIDEO') {
@@ -210,6 +228,7 @@ val STREAM_DOCUMENT_START_SCRIPT = """
     if (e.target && e.target.tagName === 'VIDEO') recordVideoProgress(e.target);
   }, true);
   document.addEventListener('ended', function (e) {
+    try { sessionStorage.removeItem(resumeKey()); } catch (e2) {}
     if (e.target && e.target.tagName === 'VIDEO') recordVideoProgress(e.target);
   }, true);
 })();
@@ -227,6 +246,7 @@ header.sticky.top-0,
 nav.fixed,
 #root footer,
 .nfx-hidden { display: none !important; }
+.nfx-gone { visibility: hidden !important; }
 
 html.nfx-watch, html.nfx-watch body {
   width: 100% !important;
@@ -303,15 +323,32 @@ val STREAM_PAGE_SCRIPT = """
     var welcome = d.querySelector('[data-testid="welcome-modal"] [data-testid="welcome-continue-btn"]');
     if (welcome) welcome.click();
   }
+  // Dua tombol paling kanan di bar bawah player dibuang. Dipilih dari posisinya (tanpa selector
+  // situs); visibility:hidden menjaga tata letak, jadi hasilnya sama tiap dijalankan.
+  function hideBarButtons() {
+    if (!d.documentElement.classList.contains('nfx-watch')) return;
+    var w = window.innerWidth, h = window.innerHeight, found = [];
+    d.querySelectorAll('button, [role="button"]').forEach(function (b) {
+      if (b.closest('[role="menu"], [role="dialog"], [data-radix-popper-content-wrapper]')) return;
+      if (b.querySelector('button, [role="button"]')) return;
+      var r = b.getBoundingClientRect();
+      if (r.width < 8 || r.width > 120 || r.height > 120) return;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cy > h * 0.85 && cx > w * 0.5) found.push({ el: b, x: cx });
+    });
+    found.sort(function (a, b) { return b.x - a.x; });
+    found.slice(0, 2).forEach(function (f) { f.el.classList.add('nfx-gone'); });
+  }
   sync();
   hideSections();
+  hideBarButtons();
   if (!window.__nfxHooked) {
     // The player updates the DOM many times a second (time, progress bar): run the text matching
-    // at most every 400 ms instead of on every change, or it keeps the page thread busy.
+    // at most every 1.2 s instead of on every change, or it keeps the page thread busy.
     var hideTimer = 0;
     new MutationObserver(function () {
       if (hideTimer) return;
-      hideTimer = setTimeout(function () { hideTimer = 0; hideSections(); }, 400);
+      hideTimer = setTimeout(function () { hideTimer = 0; hideSections(); hideBarButtons(); }, 1200);
     }).observe(d.documentElement, { childList: true, subtree: true });
     window.__nfxHooked = true;
     ['pushState', 'replaceState'].forEach(function (m) {
