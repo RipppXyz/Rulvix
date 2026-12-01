@@ -1,0 +1,90 @@
+# Bikin APK Reu otomatis tiap ada push ke main/master (atau klik "Run workflow" manual).
+# Hasil: tab Actions -> klik build yang hijau -> bagian Artifacts -> "Reu-apk".
+#
+# Secret WAJIB (Settings -> Secrets and variables -> Actions):
+#   API_KEY  = API key TMDB lu
+# Secret OPSIONAL (biar APK bisa di-update tanpa uninstall):
+#   RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Siapin Gradle (cache biar build berikutnya ngebut)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pasang Android SDK, NDK, CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "build-tools;36.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
+      - name: Bikin local.properties (API key + kunci tanda tangan)
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$API_KEY" ]; then
+            echo "::error::Secret API_KEY belum diisi. Isi dulu di Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            STORE_PASS="$RELEASE_STORE_PASSWORD"; KEY_ALIAS="$RELEASE_KEY_ALIAS"; KEY_PASS="$RELEASE_KEY_PASSWORD"
+          else
+            echo "Keystore sendiri belum ada, bikin kunci sementara (APK tetap bisa diinstal)."
+            STORE_PASS="reu$(openssl rand -hex 12)"; KEY_ALIAS="reu"; KEY_PASS="$STORE_PASS"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -dname "CN=Reu, O=Reu"
+          fi
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "API_KEY=$API_KEY"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "RELEASE_STORE_PASSWORD=$STORE_PASS"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASS"
+          } > local.properties
+
+      - name: Build APK release
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease \
+            -PappVersionCode=${{ github.run_number }} \
+            -PappVersionName=1.0.${{ github.run_number }} \
+            --stacktrace
+
+      - name: Cek APK udah ditandatangani
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk"
+          cp "$apk" Reu.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reu-apk
+          path: Reu.apk
+          if-no-files-found: error

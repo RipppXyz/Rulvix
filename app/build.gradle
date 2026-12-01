@@ -1,0 +1,135 @@
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+
+android {
+    namespace 'com.zobaer53.zedmovies'
+    compileSdk libs.versions.compileSdk.get().toInteger()
+
+    defaultConfig {
+        applicationId "com.reu.stream"
+        minSdk 26
+        targetSdk 37
+        // CI passes -PappVersionCode/-PappVersionName (see .github/workflows/release.yml).
+        // To start a new minor/major line, raise versionName here; CI releases it next.
+        versionCode project.hasProperty("appVersionCode") ? project.property("appVersionCode").toInteger() : 3
+        versionName project.findProperty("appVersionName") ?: "3.0.0"
+        // -PappIdSuffix=.test installs a test build next to a real install without touching
+        // its data (the Maestro flows expect the plain id, so don't use it for run.sh).
+        if (project.hasProperty("appIdSuffix")) applicationIdSuffix project.property("appIdSuffix")
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary true
+        }
+        Properties properties = new Properties()
+        properties.load(project.rootProject.file("local.properties").newDataInputStream())
+        buildConfigField "String","API_KEY","\"${properties.getProperty("API_KEY")}\""
+    }
+
+    signingConfigs {
+        release {
+            Properties signing = new Properties()
+            signing.load(project.rootProject.file("local.properties").newDataInputStream())
+            if (signing.getProperty("RELEASE_STORE_FILE") != null) {
+                storeFile file(signing.getProperty("RELEASE_STORE_FILE"))
+                storePassword signing.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias signing.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword signing.getProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
+            // R8 code + resource shrinking with proguard-android-optimize.txt (AGP 9.3+ DSL).
+            // Deobfuscate stack traces with build/outputs/mapping/release/mapping.txt.
+            optimization {
+                enable = true
+            }
+            proguardFiles 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+
+room {
+    // Exported schemas are committed so schema changes can get tested migrations.
+    schemaDirectory "$projectDir/schemas"
+}
+
+dependencies {
+    implementation libs.androidx.core
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.core.splashscreen
+    implementation libs.androidx.webkit
+
+    implementation platform(libs.androidx.compose.bom)
+    implementation libs.androidx.compose.ui
+    implementation libs.androidx.compose.ui.graphics
+    implementation libs.androidx.compose.ui.tooling.preview
+    implementation libs.androidx.compose.ui.util
+    implementation libs.androidx.compose.foundation
+    implementation libs.androidx.compose.material.icons.core
+    implementation libs.androidx.compose.material3
+    debugImplementation libs.androidx.compose.ui.tooling
+    debugImplementation libs.androidx.compose.ui.test.manifest
+
+    implementation libs.androidx.navigation.compose
+    implementation libs.androidx.hilt.lifecycle.viewmodel.compose
+    implementation libs.hilt.android
+    ksp libs.hilt.compiler
+
+    implementation libs.androidx.paging.runtime
+    implementation libs.androidx.paging.compose
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.room.ktx
+    implementation libs.androidx.room.paging
+    ksp libs.androidx.room.compiler
+    implementation libs.androidx.datastore.preferences
+
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.kotlinx.serialization.json
+    implementation libs.kotlinx.datetime
+
+    implementation libs.retrofit
+    implementation libs.retrofit.kotlinx.serialization
+    implementation libs.okhttp
+    implementation libs.coil.compose
+    implementation libs.coil.network.okhttp
+    implementation libs.youtube.player.core
+
+    // Ad blocker
+    implementation project(':ad-filter')
+
+    testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.espresso.core
+}
