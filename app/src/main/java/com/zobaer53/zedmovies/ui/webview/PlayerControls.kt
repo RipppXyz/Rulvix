@@ -9,20 +9,16 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,77 +27,82 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.zobaer53.zedmovies.R
-import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
-import com.zobaer53.zedmovies.ui.details.components.formatPlaybackTime
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val SeekSeconds = 10
-private const val AutoHideMillis = 3500L
 private const val FlashMillis = 700L
+private const val SeekDebounceMillis = 250L
+private const val ZoneWidthFraction = 0.3f
+private const val ZoneHeightFraction = 0.5f
+private const val PollFoundMillis = 4000L
+private const val PollMissingMillis = 3000L
 
 private data class SeekFlash(val forward: Boolean, val total: Int, val id: Int)
 
 /**
- * YouTube-style controls over the player: tap to show or hide them, double-tap the left or right
- * side to jump 10 s back or forward, double-tap the middle to play or pause, drag the bar to seek.
- * They only take over once a <video> was found in the page ([PlayerController.state] not null);
- * until then the site's own controls stay usable and only the back button is drawn.
+ * Extras drawn over the site's own player; the site's controls (play/pause, progress bar,
+ * subtitles, quality, full screen) keep working because this layer does NOT cover the video:
+ * - the back button (top left) is always there;
+ * - once a <video> is found in the page (same-origin frame), the left and right side strips in the
+ *   middle of the screen turn double-tap into -10 s / +10 s. A single tap there is passed on to
+ *   the page so it still shows its controls. The centre, the top and the bottom edge (where the
+ *   site's control bar sits) are never touched by this layer.
+ * - when no <video> can be reached (e.g. a cross-origin frame) only the back button is drawn and
+ *   the site handles every touch itself.
  *
- * Battery: nothing runs while [hidden] (mini player); the page is asked for its state every
- * half second while the controls are on screen and every few seconds otherwise.
+ * Battery: the page is asked for its state only every few seconds, only while the screen is
+ * resumed and the player is not the mini window. Rapid double-taps are merged into one seek.
  */
 @Composable
 fun PlayerControls(
     controller: PlayerController,
+    lifecycleOwner: LifecycleOwner,
     hidden: Boolean,
     onBack: () -> Unit,
     onPlayingChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var state by remember { mutableStateOf<PlayerState?>(null) }
-    var visible by remember { mutableStateOf(true) }
-    var scrub by remember { mutableStateOf<Float?>(null) }
+    var videoFound by remember { mutableStateOf(false) }
     var flash by remember { mutableStateOf<SeekFlash?>(null) }
-    var interaction by remember { mutableIntStateOf(0) }
+    var rootSize by remember { mutableStateOf(IntSize.Zero) }
+    var pendingDelta by remember { mutableIntStateOf(0) }
+    var seekJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
+    val currentOnPlayingChanged by rememberUpdatedState(onPlayingChanged)
 
-    LaunchedEffect(hidden, visible) {
+    LaunchedEffect(hidden, lifecycleOwner) {
         if (hidden) return@LaunchedEffect
-        while (true) {
-            val latest = controller.state()
-            state = latest
-            if (latest != null) onPlayingChanged(latest.playing)
-            delay(
-                when {
-                    latest == null -> 1000L
-                    visible -> 500L
-                    else -> 3000L
-                }
-            )
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val latest = controller.state()
+                videoFound = latest != null
+                if (latest != null) currentOnPlayingChanged(latest.playing)
+                delay(if (latest == null) PollMissingMillis else PollFoundMillis)
+            }
         }
     }
 
-    val playing = state?.playing == true
-    LaunchedEffect(visible, playing, scrub, interaction) {
-        if (visible && playing && scrub == null && state != null) {
-            delay(AutoHideMillis)
-            visible = false
-        }
-    }
     LaunchedEffect(flash?.id) {
         if (flash != null) {
             delay(FlashMillis)
@@ -110,84 +111,52 @@ fun PlayerControls(
     }
 
     fun seek(forward: Boolean) {
-        val current = state ?: return
-        val delta = if (forward) SeekSeconds else -SeekSeconds
         val previous = flash
         flash = SeekFlash(
             forward = forward,
             total = if (previous != null && previous.forward == forward) previous.total + SeekSeconds else SeekSeconds,
             id = (previous?.id ?: 0) + 1
         )
-        state = current.copy(
-            positionSeconds = (current.positionSeconds + delta).coerceIn(0.0, current.durationSeconds)
-        )
-        scope.launch { controller.seekBy(delta) }
+        pendingDelta += if (forward) SeekSeconds else -SeekSeconds
+        // Taps in quick succession become one seek, so the video isn't asked to reload per tap.
+        seekJob?.cancel()
+        seekJob = scope.launch {
+            delay(SeekDebounceMillis)
+            val amount = pendingDelta
+            pendingDelta = 0
+            if (amount != 0) controller.seekBy(amount)
+        }
     }
 
-    fun togglePlay() {
-        val current = state ?: return
-        state = current.copy(playing = !current.playing)
-        onPlayingChanged(!current.playing)
-        interaction++
-        scope.launch { controller.toggle() }
+    // A single tap: keep seeking while the "+10" label is still on screen (like YouTube),
+    // otherwise hand the tap to the page so its own controls appear.
+    fun tap(forward: Boolean, x: Float, y: Float) {
+        if (flash?.forward == forward) seek(forward) else controller.tap(x, y)
     }
 
-    val current = state
-    Box(modifier = modifier.fillMaxSize()) {
-        if (current != null && !hidden) {
-            // Catches every touch over the video, so taps never reach the page's own controls.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = {
-                                visible = !visible
-                                interaction++
-                            },
-                            onDoubleTap = { offset ->
-                                val third = size.width / 3f
-                                when {
-                                    offset.x < third -> seek(forward = false)
-                                    offset.x > size.width - third -> seek(forward = true)
-                                    else -> togglePlay()
-                                }
-                            }
-                        )
-                    }
+    val zoneWidth = (rootSize.width * ZoneWidthFraction).roundToInt()
+    val zoneOriginY = (rootSize.height - (rootSize.height * ZoneHeightFraction).roundToInt()) / 2f
+
+    Box(modifier = modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
+        if (videoFound && !hidden && rootSize.width > 0) {
+            SeekZone(
+                alignment = Alignment.CenterStart,
+                originX = 0f,
+                originY = zoneOriginY,
+                onDoubleTap = { seek(forward = false) },
+                onTap = { x, y -> tap(forward = false, x = x, y = y) }
             )
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(tween(180)),
-                exit = fadeOut(tween(220))
-            ) {
-                ControlsLayer(
-                    state = current,
-                    scrub = scrub,
-                    onScrub = {
-                        scrub = it
-                        interaction++
-                    },
-                    onScrubFinished = {
-                        val target = (scrub ?: 0f) * current.durationSeconds.toFloat()
-                        scrub = null
-                        scope.launch { controller.seekTo(target.toDouble()) }
-                    },
-                    onTogglePlay = ::togglePlay,
-                    onSeekBack = {
-                        interaction++
-                        seek(forward = false)
-                    },
-                    onSeekForward = {
-                        interaction++
-                        seek(forward = true)
-                    }
-                )
-            }
+            SeekZone(
+                alignment = Alignment.CenterEnd,
+                originX = (rootSize.width - zoneWidth).toFloat(),
+                originY = zoneOriginY,
+                onDoubleTap = { seek(forward = true) },
+                onTap = { x, y -> tap(forward = true, x = x, y = y) }
+            )
             SeekFlashLabel(flash = flash)
         }
         AnimatedVisibility(
-            visible = !hidden && (current == null || visible),
+            visible = !hidden,
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(220)),
             modifier = Modifier.align(Alignment.TopStart)
@@ -198,7 +167,7 @@ fun PlayerControls(
                     .padding(start = 12.dp, top = 12.dp)
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(Color.Black.copy(alpha = 0.45f))
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
@@ -212,123 +181,29 @@ fun PlayerControls(
     }
 }
 
+/** An invisible touch strip; [originX]/[originY] is its top-left corner in screen pixels. */
 @Composable
-private fun ControlsLayer(
-    state: PlayerState,
-    scrub: Float?,
-    onScrub: (Float) -> Unit,
-    onScrubFinished: () -> Unit,
-    onTogglePlay: () -> Unit,
-    onSeekBack: () -> Unit,
-    onSeekForward: () -> Unit
+private fun BoxScope.SeekZone(
+    alignment: Alignment,
+    originX: Float,
+    originY: Float,
+    onDoubleTap: () -> Unit,
+    onTap: (Float, Float) -> Unit
 ) {
-    val duration = state.durationSeconds
-    val fraction = scrub ?: (state.positionSeconds / duration).toFloat().coerceIn(0f, 1f)
+    val currentDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentTap by rememberUpdatedState(onTap)
     Box(
         modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.7f))
-                )
-            )
-    ) {
-        Row(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalArrangement = Arrangement.spacedBy(44.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SeekButton(forward = false, onClick = onSeekBack)
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-                    .clickable(onClick = onTogglePlay),
-                contentAlignment = Alignment.Center
-            ) {
-                if (state.buffering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(44.dp),
-                        color = Color.White,
-                        strokeWidth = 3.dp
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(id = if (state.playing) R.drawable.ic_pause else R.drawable.ic_play),
-                        contentDescription = stringResource(
-                            id = if (state.playing) R.string.player_pause else R.string.player_play
-                        ),
-                        tint = Color.White,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-            }
-            SeekButton(forward = true, onClick = onSeekForward)
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formatPlaybackTime(fraction * duration),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Slider(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    value = fraction,
-                    onValueChange = onScrub,
-                    onValueChangeFinished = onScrubFinished,
-                    colors = SliderDefaults.colors(
-                        thumbColor = zedMoviesTheme.colors.accent,
-                        activeTrackColor = zedMoviesTheme.colors.accent,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                    )
-                )
-                Text(
-                    text = formatPlaybackTime(duration),
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+            .align(alignment)
+            .fillMaxWidth(ZoneWidthFraction)
+            .fillMaxHeight(ZoneHeightFraction)
+            .pointerInput(originX, originY) {
+                detectTapGestures(
+                    onTap = { offset -> currentTap(offset.x + originX, offset.y + originY) },
+                    onDoubleTap = { currentDoubleTap() }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SeekButton(forward: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(52.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(id = if (forward) R.drawable.ic_forward else R.drawable.ic_replay),
-            contentDescription = stringResource(
-                id = if (forward) R.string.player_forward_10 else R.string.player_back_10
-            ),
-            tint = Color.White,
-            modifier = Modifier.size(40.dp)
-        )
-        Text(
-            text = SeekSeconds.toString(),
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-    }
+    )
 }
 
 @Composable

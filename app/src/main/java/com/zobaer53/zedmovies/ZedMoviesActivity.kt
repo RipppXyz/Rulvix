@@ -12,6 +12,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.zobaer53.zedmovies.ui.RulvixIntro
@@ -36,9 +37,17 @@ class zedMoviesActivity : ComponentActivity() {
         setContent {
             // Saved so rotation or process-restore of the same launch doesn't replay the intro.
             var showIntro by rememberSaveable { mutableStateOf(true) }
+            // A crash from the last run is shown once so its stack trace can be copied.
+            var crashLog by remember { mutableStateOf(CrashReporter.read(applicationContext)) }
             Box {
                 zedMoviesApp()
                 if (showIntro) RulvixIntro(onFinished = { showIntro = false })
+                crashLog?.let { log ->
+                    CrashDialog(log = log, onDismiss = {
+                        CrashReporter.clear(applicationContext)
+                        crashLog = null
+                    })
+                }
             }
         }
     }

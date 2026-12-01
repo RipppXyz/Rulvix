@@ -127,7 +127,7 @@ fun RulvixHeader(
             Image(
                 painter = painterResource(id = R.drawable.rulvix_logo),
                 contentDescription = null,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.weight(1f))
             BellButton(hasUnread = hasUnread, onClick = onBellClick)

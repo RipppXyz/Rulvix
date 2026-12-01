@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.ui.webview
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.webkit.WebView
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
@@ -40,6 +42,21 @@ class PlayerController {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * Passes a tap at ([x], [y]) (pixels, same origin as the WebView) on to the page, for taps the
+     * app's own touch strips caught but that were not a double-tap.
+     */
+    fun tap(x: Float, y: Float) {
+        val view = webView ?: return
+        val now = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(now - 40, now - 40, MotionEvent.ACTION_DOWN, x, y, 0)
+        val up = MotionEvent.obtain(now - 40, now, MotionEvent.ACTION_UP, x, y, 0)
+        view.dispatchTouchEvent(down)
+        view.dispatchTouchEvent(up)
+        down.recycle()
+        up.recycle()
     }
 
     suspend fun play() = command("v.play&&v.play().catch(function(){});")

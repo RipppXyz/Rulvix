@@ -107,6 +107,7 @@ class WebViewActivity : ComponentActivity()  {
                 }
                 PlayerControls(
                     controller = controller,
+                    lifecycleOwner = this@WebViewActivity,
                     hidden = isMiniPlayer,
                     onBack = ::minimizeOrClose,
                     onPlayingChanged = ::keepScreenOn
