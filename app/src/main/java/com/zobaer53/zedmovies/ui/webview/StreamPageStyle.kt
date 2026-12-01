@@ -165,11 +165,16 @@ val STREAM_DOCUMENT_START_SCRIPT = """
     } catch (e) {}
   }
 
+  // Reported once per loaded video: it forces a layout and posts to the app, so doing it on every
+  // timeupdate (several times a second) only slows the player down.
+  var playbackReported = false;
+  document.addEventListener('emptied', function () { playbackReported = false; }, true);
   function notifyPlaybackActive(video) {
-    if (!video || video.tagName !== 'VIDEO') return;
+    if (playbackReported || !video || video.tagName !== 'VIDEO') return;
     var r = video.getBoundingClientRect();
     if (video.videoWidth > 0 && video.videoHeight > 0 && r.height > 50 && !video.paused && video.currentTime > 0) {
       try {
+        playbackReported = true;
         var bridge = window.$STREAM_BRIDGE_NAME;
         if (bridge) {
           bridge.postMessage(JSON.stringify({
@@ -301,7 +306,13 @@ val STREAM_PAGE_SCRIPT = """
   sync();
   hideSections();
   if (!window.__nfxHooked) {
-    new MutationObserver(hideSections).observe(d.documentElement, { childList: true, subtree: true });
+    // The player updates the DOM many times a second (time, progress bar): run the text matching
+    // at most every 400 ms instead of on every change, or it keeps the page thread busy.
+    var hideTimer = 0;
+    new MutationObserver(function () {
+      if (hideTimer) return;
+      hideTimer = setTimeout(function () { hideTimer = 0; hideSections(); }, 400);
+    }).observe(d.documentElement, { childList: true, subtree: true });
     window.__nfxHooked = true;
     ['pushState', 'replaceState'].forEach(function (m) {
       var original = history[m];

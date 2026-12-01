@@ -18,12 +18,25 @@ class MyWebClient(
 ) : WebViewClient() {
 
     private val filter = AdFilter.get()
+    private val allowedMediaHosts = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun isMediaPath(path: String?): Boolean {
+        val p = path?.lowercase() ?: return false
+        return p.endsWith(".m3u8") || p.endsWith(".ts") || p.endsWith(".m4s") || p.endsWith(".mp4") ||
+            p.endsWith(".webm") || p.endsWith(".aac") || p.endsWith(".mp3")
+    }
 
     override fun shouldInterceptRequest(
         view: WebView?,
         request: WebResourceRequest?
     ): WebResourceResponse? {
+        // Video segments come by the hundred (and again after every seek). Once a host has served
+        // one media file the ad filter let through, its later media requests skip the filter.
+        val host = request?.url?.host
+        val isMedia = request != null && !request.isForMainFrame && isMediaPath(request.url.path)
+        if (isMedia && host != null && host in allowedMediaHosts) return null
         val result = filter.shouldIntercept(view!!, request!!)
+        if (isMedia && host != null && !result.shouldBlock) allowedMediaHosts.add(host)
         // Debug builds log blocked requests; .maestro/run.sh counts them.
         if (result.shouldBlock && BuildConfig.DEBUG) Log.d("NoFlixAdBlock", "blocked ${result.resourceUrl}")
         return result.resourceResponse

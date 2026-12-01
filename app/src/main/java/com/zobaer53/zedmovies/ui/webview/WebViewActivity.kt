@@ -48,6 +48,7 @@ import io.github.edsuns.adfilter.AdFilter
 @AndroidEntryPoint
 class WebViewActivity : ComponentActivity()  {
     private val viewModel: PlaybackViewModel by viewModels()
+    private val controller = PlayerController()
 
     // True while the player is the small floating window (Android picture-in-picture).
     private var isMiniPlayer by mutableStateOf(false)
@@ -99,35 +100,28 @@ class WebViewActivity : ComponentActivity()  {
                         url = url,
                         tmdbId = tmdbId,
                         lifecycleOwner = this@WebViewActivity,
+                        controller = controller,
                         onEpisodeOpened = viewModel::onEpisodeOpened,
                         onWatchProgress = viewModel::onSiteWatchProgress
                     )
                 }
-                AnimatedVisibility(
-                    visible = !isMiniPlayer,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                    modifier = Modifier.align(Alignment.TopStart)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .safeDrawingPadding()
-                            .padding(start = 12.dp, top = 12.dp)
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.55f))
-                            .clickable { minimizeOrClose() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(id = R.string.minimize_player),
-                            tint = Color.White
-                        )
-                    }
-                }
+                PlayerControls(
+                    controller = controller,
+                    hidden = isMiniPlayer,
+                    onBack = ::minimizeOrClose,
+                    onPlayingChanged = ::keepScreenOn
+                )
               }
             }
+        }
+    }
+
+    /** The screen stays on while the video plays and may time out normally while it is paused. */
+    private fun keepScreenOn(playing: Boolean) {
+        if (playing) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 

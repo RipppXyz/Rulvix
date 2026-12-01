@@ -14,7 +14,7 @@ android {
     compileSdk libs.versions.compileSdk.get().toInteger()
 
     defaultConfig {
-        applicationId "com.reu.stream"
+        applicationId "com.stream.rulvix"
         minSdk 26
         targetSdk 37
         // CI passes -PappVersionCode/-PappVersionName (see .github/workflows/release.yml).

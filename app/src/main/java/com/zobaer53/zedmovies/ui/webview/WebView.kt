@@ -30,6 +30,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.Observer
 import androidx.webkit.WebSettingsCompat
@@ -47,6 +49,7 @@ fun VideoWebView(
     url: String,
     tmdbId: Int,
     lifecycleOwner: LifecycleOwner,
+    controller: PlayerController? = null,
     onEpisodeOpened: (StreamEpisode) -> Unit = {},
     onWatchProgress: (String) -> Unit = {}
 ) {
@@ -181,6 +184,21 @@ fun VideoWebView(
         onDispose { filterViewModel.onDirty.removeObserver(observer) }
     }
 
+    // Leaving the app (not into the mini player) stops the page's timers and playback, so a
+    // video nobody is watching doesn't keep decoding in the background and drain the battery.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            val view = webView ?: return@LifecycleEventObserver
+            when (event) {
+                Lifecycle.Event.ON_STOP -> if (activity?.isInPictureInPictureMode != true) view.onPause()
+                Lifecycle.Event.ON_START -> view.onResume()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     key(webViewGeneration) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -201,6 +219,11 @@ fun VideoWebView(
                         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
                             WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, false)
                         }
+                        // No pinch/double-tap zoom: the page's own double-tap (seek) and tap
+                        // (play/pause) handling then gets every tap straight away.
+                        setSupportZoom(false)
+                        builtInZoomControls = false
+                        displayZoomControls = false
                         cacheMode =WebSettings.LOAD_DEFAULT
                     }
                     if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -294,6 +317,7 @@ fun VideoWebView(
                         onRendererGone = { onRendererGone() }
                     )
                     webView = this
+                    controller?.webView = this
 
                     // The current page: the start URL, or where a crashed WebView was.
                     loadUrl(pageUrl)
@@ -301,6 +325,7 @@ fun VideoWebView(
             },
             onRelease = { view ->
                 if (webView === view) webView = null
+                controller?.let { if (it.webView === view) it.webView = null }
                 view.destroy()
             }
         )

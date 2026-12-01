@@ -164,6 +164,12 @@
     <string name="new_series">New series</string>
     <string name="rank_top">Top %1$d</string>
     <string name="badge_hd">HD</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_back_10">Back 10 seconds</string>
+    <string name="player_forward_10">Forward 10 seconds</string>
+    <string name="player_seek_back">-%1$d</string>
+    <string name="player_seek_forward">+%1$d</string>
     <string name="minimize_player">Minimize player</string>
     <string name="chip_all">All</string>
     <string name="chip_action">Action</string>
