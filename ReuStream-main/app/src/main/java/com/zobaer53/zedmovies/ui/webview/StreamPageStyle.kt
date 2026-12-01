@@ -1,0 +1,365 @@
+package com.zobaer53.zedmovies.ui.webview
+
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.json.JSONObject
+
+/** Allowed origin rules for WebMessageListener and DocumentStartScript. */
+val STREAM_ALLOWED_ORIGIN_RULES = setOf(
+    STREAM_BASE_URL,
+    "https://*.framextv.cc",
+    "https://framextv.com",
+    "https://*.framextv.com",
+    "https://framextv.xyz",
+    "https://*.framextv.xyz",
+    "https://framextv.to",
+    "https://*.framextv.to",
+    "https://framextv.net",
+    "https://*.framextv.net"
+)
+
+/** The JS object the stream site's pages post its resume data to (see [STREAM_DOCUMENT_START_SCRIPT]). */
+const val STREAM_BRIDGE_NAME = "NoFlixBridge"
+
+// Runs in every stream-site frame before the site's own scripts.
+// - The site's welcome popup reads its flag once, when its scripts start, so it has to be set
+//   before they run (STREAM_PAGE_SCRIPT also sets it, but only after the page loads). The site
+//   now reads it from sessionStorage; localStorage is kept for older builds of the site.
+// - The top frame posts the site's resume data to the app whenever it changes. The player
+//   saves progress to localStorage, which the top frame posts via the bridge. Posts are coalesced to one a second.
+// - The top frame opens the site's watch-page links (/watch/<id>[/<s>/<e>], in-page route changes)
+//   in the bare player (/embed/…) instead. The watch page wraps the player in the site's own
+//   layout, where the player plays black or shifted down (#5, see streamPageAccess). The app checks the same
+//   rule for every URL (streamPageAccess) in case a route change gets past this.
+
+/**
+ * A JS function declaration, `nfxPlayerUrl(url)`: the bare-player path for a link to the site's
+ * watch page (`/watch/<id>[/<s>/<e>]`), or null for any other URL. It carries the resume position
+ * the watch page would hand its player (`?t=`, from the site's saved progress), so the site's
+ * "Continue" button still resumes. Only used on stream-site pages.
+ */
+internal val STREAM_PLAYER_URL_FUNCTION = """
+function nfxPlayerUrl(url) {
+  try {
+    var target = new URL(String(url), location.href);
+    var watch = target.pathname.match(/^\/watch\/(\d+)(?:\/(\d+)\/(\d+))?\/?$/);
+    if (!watch || target.origin !== location.origin) return null;
+    var params = new URLSearchParams(target.search);
+    if (!params.has('t')) {
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem('$STREAM_WATCH_PROGRESS_KEY') || '[]') || []; } catch (e) {}
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || String(it.id) !== watch[1]) continue;
+        var same = watch[2]
+          ? it.mediaType === 'tv' && String(it.season) === watch[2] && String(it.episode) === watch[3]
+          : it.mediaType !== 'tv';
+        if (!same) continue;
+        var t = Math.floor(Number(it.timestamp) || 0);
+        if (!it.completed && t > 15) params.set('t', String(t));
+        break;
+      }
+    }
+    var query = params.toString();
+    return '/embed/' + watch[1] + (watch[2] ? '/' + watch[2] + '/' + watch[3] : '') + (query ? '?' + query : '');
+  } catch (e) {
+    return null;
+  }
+}
+"""
+
+/**
+ * JS run on a stream-site page that leaves it for the bare player of the watch page at [watchUrl],
+ * with its resume position, or for [fallback] when that can't be worked out.
+ */
+internal fun streamOpenPlayerScript(watchUrl: String, fallback: String, replace: Boolean): String =
+    "(function () {$STREAM_PLAYER_URL_FUNCTION location.${if (replace) "replace" else "assign"}(" +
+        "nfxPlayerUrl(${JSONObject.quote(watchUrl)}) || ${JSONObject.quote(fallback)}); })()"
+
+val STREAM_DOCUMENT_START_SCRIPT = """
+(function () {
+  try {
+    sessionStorage.setItem('framextv_welcome_seen', 'true');
+    localStorage.setItem('framextv_welcome_seen', 'true');
+    var p = location.pathname || '';
+    if (p.indexOf('/watch/') === 0 || p.indexOf('/embed') === 0) {
+      document.documentElement.classList.add('nfx-watch');
+    }
+  } catch (e) {}
+  if (window.top !== window) return;
+  $STREAM_PLAYER_URL_FUNCTION
+  var leaving = false;
+  ['pushState', 'replaceState'].forEach(function (m) {
+    var original = history[m];
+    history[m] = function (state, title, url) {
+      // The router keeps rendering until the new page loads; ignore its history calls meanwhile.
+      if (leaving) return;
+      var embed = url != null ? nfxPlayerUrl(url) : null;
+      if (embed) {
+        leaving = true;
+        if (m === 'pushState') location.assign(embed); else location.replace(embed);
+        return;
+      }
+      return original.apply(this, arguments);
+    };
+  });
+  var key = '$STREAM_WATCH_PROGRESS_KEY', last = null, timer = 0;
+  function post() {
+    timer = 0;
+    try {
+      var bridge = window.$STREAM_BRIDGE_NAME, value = localStorage.getItem(key);
+      if (bridge && value && value !== last) { last = value; bridge.postMessage(value); }
+    } catch (e) {}
+  }
+  function schedule() { if (!timer) timer = setTimeout(post, 1000); }
+  window.addEventListener('storage', function (e) { if (e.key === key) schedule(); });
+  window.addEventListener('framextv:progress_updated', schedule);
+  window.addEventListener('load', schedule);
+  window.addEventListener('pagehide', post);
+
+  function recordVideoProgress(video) {
+    if (!video || !video.duration || isNaN(video.duration)) return;
+    var path = location.pathname || '';
+    var epMatch = path.match(/\/(?:watch|embed(?:\/tv)?)\/(\d+)\/(\d+)\/(\d+)/);
+    var movieMatch = !epMatch && path.match(/\/(?:watch|embed(?:\/movie)?)\/(\d+)/);
+    if (!epMatch && !movieMatch) return;
+
+    var mediaType = epMatch ? 'tv' : 'movie';
+    var id = epMatch ? epMatch[1] : movieMatch[1];
+    var season = epMatch ? parseInt(epMatch[2], 10) : undefined;
+    var episode = epMatch ? parseInt(epMatch[3], 10) : undefined;
+    var currentTime = video.currentTime || 0;
+    var duration = video.duration || 0;
+    var completed = duration > 0 && (currentTime / duration >= 0.92);
+
+    try {
+      var raw = localStorage.getItem(key);
+      var list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) list = [];
+
+      var entryKey = mediaType === 'tv'
+        ? ('tv:' + id + ':s' + (season || 1) + ':e' + (episode || 1))
+        : ('movie:' + id);
+
+      var entry = {
+        mediaType: mediaType,
+        id: id,
+        timestamp: currentTime,
+        duration: duration,
+        completed: completed,
+        updatedAt: Date.now()
+      };
+      if (season !== undefined) entry.season = season;
+      if (episode !== undefined) entry.episode = episode;
+
+      var filtered = list.filter(function (it) {
+        if (!it || !it.id) return false;
+        var k = it.mediaType === 'tv'
+          ? ('tv:' + it.id + ':s' + (it.season || 1) + ':e' + (it.episode || 1))
+          : ('movie:' + it.id);
+        return k !== entryKey;
+      });
+      filtered.unshift(entry);
+      localStorage.setItem(key, JSON.stringify(filtered.slice(0, 30)));
+      schedule();
+    } catch (e) {}
+  }
+
+  // Reported once per loaded video: it forces a layout and posts to the app, so doing it on every
+  // timeupdate (several times a second) only slows the player down.
+  var playbackReported = false;
+  document.addEventListener('emptied', function () { playbackReported = false; }, true);
+  function notifyPlaybackActive(video) {
+    if (playbackReported || !video || video.tagName !== 'VIDEO') return;
+    var r = video.getBoundingClientRect();
+    if (video.videoWidth > 0 && video.videoHeight > 0 && r.height > 50 && !video.paused && video.currentTime > 0) {
+      try {
+        playbackReported = true;
+        var bridge = window.$STREAM_BRIDGE_NAME;
+        if (bridge) {
+          bridge.postMessage(JSON.stringify({
+            type: 'playback_active',
+            videoWidth: video.videoWidth,
+            videoHeight: video.videoHeight,
+            renderedWidth: Math.round(r.width),
+            renderedHeight: Math.round(r.height),
+            currentTime: Math.round(video.currentTime * 10) / 10
+          }));
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Ganti server memuat ulang video dari awal: ingat posisi terakhir (per halaman, di
+  // sessionStorage) dan kembalikan saat video baru siap dan masih di awal.
+  function resumeKey() { return 'nfx_resume:' + location.pathname; }
+  function rememberTime(video) {
+    try {
+      var t = video.currentTime || 0, d = video.duration || 0;
+      if (t > 15 && d > 0 && t / d < 0.95) sessionStorage.setItem(resumeKey(), String(Math.floor(t)));
+    } catch (e) {}
+  }
+  document.addEventListener('loadedmetadata', function (e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    try {
+      var saved = Number(sessionStorage.getItem(resumeKey()) || 0);
+      if (saved > 15 && v.currentTime < 3 && v.duration > saved + 10) v.currentTime = saved;
+    } catch (e2) {}
+  }, true);
+
+  var lastRecord = 0;
+  document.addEventListener('timeupdate', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO') {
+      notifyPlaybackActive(e.target);
+    }
+    var now = Date.now();
+    if (now - lastRecord < 3000) return;
+    lastRecord = now;
+    if (e.target && e.target.tagName === 'VIDEO') { recordVideoProgress(e.target); rememberTime(e.target); }
+  }, true);
+  document.addEventListener('playing', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO') {
+      notifyPlaybackActive(e.target);
+      recordVideoProgress(e.target);
+    }
+  }, true);
+  document.addEventListener('pause', function (e) {
+    if (e.target && e.target.tagName === 'VIDEO') recordVideoProgress(e.target);
+  }, true);
+  document.addEventListener('ended', function (e) {
+    try { sessionStorage.removeItem(resumeKey()); } catch (e2) {}
+    if (e.target && e.target.tagName === 'VIDEO') recordVideoProgress(e.target);
+  }, true);
+})();
+"""
+
+// Hides the site's logo header, bottom menu bar and footer, the "Cast" and "More Like This"
+// sections, the show page's "More like this" tab, and the player menu's wallet items (the last
+// three tagged nfx-hidden by the script below). The menu bar is a floating dock since the site's
+// late-2026 redesign (fixed, but no longer bottom-0); the app blocks the pages it leads to anyway.
+// On /watch/ and /embed/ pages the player is stretched over the whole viewport so the video plays
+// full screen. Tailwind's h-screen uses 100vh which collapses to 0 inside Compose-hosted WebViews,
+// so explicit 100% height and fixed inset pinning are required.
+private const val STREAM_PAGE_CSS = """
+header.sticky.top-0,
+nav.fixed,
+#root footer,
+.nfx-hidden { display: none !important; }
+.nfx-gone { visibility: hidden !important; }
+
+html.nfx-watch, html.nfx-watch body {
+  width: 100% !important;
+  height: 100% !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+html.nfx-watch #root,
+html.nfx-watch #root > div,
+html.nfx-watch .h-screen,
+html.nfx-watch [class*="h-screen"] {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+html.nfx-watch iframe[data-testid="player-iframe"] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 2147483647 !important;
+}
+"""
+
+// Idempotent: safe to run on every page callback. The site is a SPA, so route
+// changes are tracked through history.pushState/replaceState and popstate.
+val STREAM_PAGE_SCRIPT = """
+(function () {
+  try {
+    sessionStorage.setItem('framextv_welcome_seen', 'true');
+    localStorage.setItem('framextv_welcome_seen', 'true');
+  } catch (e) {}
+  var d = document;
+  if (!d.getElementById('nfx-style')) {
+    var s = d.createElement('style');
+    s.id = 'nfx-style';
+    s.textContent = ${Json.encodeToString(STREAM_PAGE_CSS)};
+    (d.head || d.documentElement).appendChild(s);
+  }
+  function sync() {
+    var p = location.pathname;
+    d.documentElement.classList.toggle('nfx-watch', p.indexOf('/watch/') === 0 || p.indexOf('/embed') === 0);
+  }
+  // These sections and menu items have no stable class names, so they are matched by text.
+  // The player's settings menu offers a token-gated "Download" and a "Connect Wallet" login,
+  // neither of which works in the app.
+  function hideSections() {
+    d.querySelectorAll('section h2, section h3').forEach(function (h) {
+      if (/^(Cast\b|More Like This)/i.test(h.textContent.trim())) {
+        h.closest('section').classList.add('nfx-hidden');
+      }
+    });
+    // Its recommendations lead to other titles, which the player doesn't open.
+    d.querySelectorAll('button').forEach(function (b) {
+      if (/^More like this$/i.test(b.textContent.trim())) b.classList.add('nfx-hidden');
+    });
+    d.querySelectorAll('[role="menuitem"]').forEach(function (item) {
+      var label = item.querySelector('span');
+      if (label && /^(Download|Connect Wallet)$/i.test(label.textContent.trim())) {
+        item.classList.add('nfx-hidden');
+      }
+    });
+    // Fallback for the welcome popup if the site stops honouring the flag set above: press its
+    // "Continue" button, which closes it and records the dismissal like a user tap would.
+    var welcome = d.querySelector('[data-testid="welcome-modal"] [data-testid="welcome-continue-btn"]');
+    if (welcome) welcome.click();
+  }
+  // Dua tombol paling kanan di bar bawah player dibuang. Dipilih dari posisinya (tanpa selector
+  // situs); visibility:hidden menjaga tata letak, jadi hasilnya sama tiap dijalankan.
+  function hideBarButtons() {
+    if (!d.documentElement.classList.contains('nfx-watch')) return;
+    var w = window.innerWidth, h = window.innerHeight, found = [];
+    d.querySelectorAll('button, [role="button"]').forEach(function (b) {
+      if (b.closest('[role="menu"], [role="dialog"], [data-radix-popper-content-wrapper]')) return;
+      if (b.querySelector('button, [role="button"]')) return;
+      var r = b.getBoundingClientRect();
+      if (r.width < 8 || r.width > 120 || r.height > 120) return;
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cy > h * 0.85 && cx > w * 0.5) found.push({ el: b, x: cx });
+    });
+    found.sort(function (a, b) { return b.x - a.x; });
+    found.slice(0, 2).forEach(function (f) { f.el.classList.add('nfx-gone'); });
+  }
+  sync();
+  hideSections();
+  hideBarButtons();
+  if (!window.__nfxHooked) {
+    // The player updates the DOM many times a second (time, progress bar): run the text matching
+    // at most every 1.2 s instead of on every change, or it keeps the page thread busy.
+    var hideTimer = 0;
+    new MutationObserver(function () {
+      if (hideTimer) return;
+      hideTimer = setTimeout(function () { hideTimer = 0; hideSections(); hideBarButtons(); }, 1200);
+    }).observe(d.documentElement, { childList: true, subtree: true });
+    window.__nfxHooked = true;
+    ['pushState', 'replaceState'].forEach(function (m) {
+      var original = history[m];
+      history[m] = function () {
+        var result = original.apply(this, arguments);
+        sync();
+        return result;
+      };
+    });
+    window.addEventListener('popstate', sync);
+  }
+})();
+"""
