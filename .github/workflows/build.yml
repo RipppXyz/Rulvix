@@ -19,9 +19,9 @@ on:
 
 env:
   # Repo PUBLIK tempat APK dirilis. GANTI sekali aja: username/nama-repo
-  RELEASES_REPO: GANTI-USERNAME/GANTI-NAMA-REPO
+  RELEASES_REPO: RipppXyz/Rulvix
   # Awalan versi. Hasilnya 1.0.<nomor build>. Mau 2.0.x? ganti jadi "2.0"
-  BASE_VERSION: "1.0"
+  BASE_VERSION: "2.0"
 
 jobs:
   build:
