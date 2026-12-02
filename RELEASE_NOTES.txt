@@ -1,2 +1,4 @@
 Ada notif update otomatis di dalam app.
-TV show sekarang langsung masuk ke halaman episode, dan tombol panah gak ngecilin halaman series lagi.
+TV show langsung masuk ke halaman episode, tombol panah gak ngecilin halaman series lagi.
+Ada spinner loading pas video buffering, dan kalau player crash, lanjut dari menit terakhir.
+Mode hemat RAM: di HP RAM kecil, kualitas video dibatasi biar player gak berat.

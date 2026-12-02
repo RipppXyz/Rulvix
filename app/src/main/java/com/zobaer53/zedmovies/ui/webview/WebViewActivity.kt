@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import coil3.SingletonImageLoader
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.app.PictureInPictureParams
@@ -82,6 +83,9 @@ class WebViewActivity : ComponentActivity()  {
         val type = intent.getStringExtra("type") ?: ""
         val isTv = type.trim().lowercase() == "tv"
         isVideoPage = !isTv
+        // Lega-in memori buat player: gambar poster di layar belakang dibuang dari RAM
+        // (dimuat ulang dari cache disk pas balik).
+        SingletonImageLoader.get(this).memoryCache?.clear()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsMiniPlayer()) {
             // Android 12+: pressing Home or swiping up also shrinks the video instead of pausing it.
             setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(!isTv).build())
@@ -124,6 +128,11 @@ class WebViewActivity : ComponentActivity()  {
               }
             }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) SingletonImageLoader.get(this).memoryCache?.clear()
     }
 
     /** Called whenever the player's page changes: only a video page may shrink into the mini player. */

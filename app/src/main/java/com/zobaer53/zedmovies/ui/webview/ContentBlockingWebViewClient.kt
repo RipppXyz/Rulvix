@@ -14,7 +14,9 @@ class MyWebClient(
     private val pageAccess: (String) -> StreamPageAccess = { StreamPageAccess.Allowed },
     private val onUrlChange: (WebView, String) -> Unit = { _, _ -> },
     private val onPageLoaded: (WebView, String) -> Unit = { _, _ -> },
-    private val onRendererGone: (WebView) -> Unit = {}
+    private val onRendererGone: (WebView) -> Unit = {},
+    /** Batas tinggi video (0 = tanpa batas); lihat [maxVideoHeightForDevice]. */
+    private val maxVideoHeight: Int = 0
 ) : WebViewClient() {
 
     private val filter = AdFilter.get()
@@ -34,11 +36,15 @@ class MyWebClient(
         // one media file the ad filter let through, its later media requests skip the filter.
         val host = request?.url?.host
         val isMedia = request != null && !request.isForMainFrame && isMediaPath(request.url.path)
-        if (isMedia && host != null && host in allowedMediaHosts) return null
+        val isPlaylist = isMedia && request!!.url.path?.lowercase()?.endsWith(".m3u8") == true
+        if (isMedia && host != null && host in allowedMediaHosts) {
+            return if (isPlaylist) fetchCappedPlaylist(request!!, maxVideoHeight) else null
+        }
         val result = filter.shouldIntercept(view!!, request!!)
         if (isMedia && host != null && !result.shouldBlock) allowedMediaHosts.add(host)
         // Debug builds log blocked requests; .maestro/run.sh counts them.
         if (result.shouldBlock && BuildConfig.DEBUG) Log.d("NoFlixAdBlock", "blocked ${result.resourceUrl}")
+        if (isPlaylist && !result.shouldBlock) fetchCappedPlaylist(request, maxVideoHeight)?.let { return it }
         return result.resourceResponse
     }
 

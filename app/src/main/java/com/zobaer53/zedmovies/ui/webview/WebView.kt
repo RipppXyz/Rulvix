@@ -72,6 +72,8 @@ fun VideoWebView(
     // Bumped to replace a WebView whose renderer died; see onRendererGone below.
     var webViewGeneration by remember { mutableIntStateOf(0) }
     var rendererCrashes by remember { mutableIntStateOf(0) }
+    // Data progres terakhir dari situs; dipakai buat lanjut dari menit terakhir kalau player crash.
+    var lastProgressJson by remember { mutableStateOf<String?>(null) }
 
     // The player's "Upload .srt / .vtt" button is an <input type="file">, which a WebView only
     // opens through onShowFileChooser. Any file type is offered: Android has no MIME type for
@@ -157,8 +159,17 @@ fun VideoWebView(
                 it.finish()
             }
         } else {
+            // Muat ulang di menit terakhir, bukan dari posisi waktu video ini pertama dibuka.
+            pageUrl = withLatestResumeTime(pageUrl, lastProgressJson)
             webViewGeneration++
         }
+    }
+
+    // Daftar filter bahasa Mandarin gak berguna di sini dan makan memori: buang kalau masih ada.
+    LaunchedEffect(Unit) {
+        filterViewModel.filters.value?.values
+            ?.firstOrNull { it.url.endsWith("/filters/224.txt") }
+            ?.let { filterViewModel.removeFilter(it.id) }
     }
 
     // Add filter list subscriptions on first installation (once, not per WebView).
@@ -169,7 +180,6 @@ fun VideoWebView(
                 "EasyPrivacy Lite" to "https://filters.adtidy.org/extension/chromium/filters/118_optimized.txt",
                 "AdGuard Tracking Protection" to "https://filters.adtidy.org/extension/chromium/filters/3.txt",
                 "AdGuard Annoyances" to "https://filters.adtidy.org/extension/chromium/filters/14.txt",
-                "AdGuard Chinese" to "https://filters.adtidy.org/extension/chromium/filters/224.txt",
                 "NoCoin Filter List" to "https://filters.adtidy.org/extension/chromium/filters/242.txt"
             )
             for ((key, value) in map) {
@@ -238,7 +248,10 @@ fun VideoWebView(
                         WebViewCompat.addWebMessageListener(
                             this, STREAM_BRIDGE_NAME, STREAM_ALLOWED_ORIGIN_RULES
                         ) { _, message, _, isMainFrame, _ ->
-                            if (isMainFrame) message.data?.let { currentOnWatchProgress(it) }
+                            if (isMainFrame) message.data?.let {
+                                if (it.trimStart().startsWith("[")) lastProgressJson = it
+                                currentOnWatchProgress(it)
+                            }
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
@@ -286,6 +299,7 @@ fun VideoWebView(
                     }
 
                     webViewClient = MyWebClient(
+                        maxVideoHeight = maxVideoHeightForDevice(context),
                         pageAccess = { streamPageAccess(it, tmdbId) },
                         onUrlChange = onUrlChange@{ view, newUrl ->
                             when (val access = streamPageAccess(newUrl, tmdbId)) {

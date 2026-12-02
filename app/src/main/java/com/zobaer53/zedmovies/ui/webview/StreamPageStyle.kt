@@ -86,6 +86,67 @@ val STREAM_DOCUMENT_START_SCRIPT = """
       document.documentElement.classList.add('nfx-watch');
     }
   } catch (e) {}
+  // Spinner loading ala Netflix: muncul kalau video macet atau lagi nyari posisi, hilang kalau
+  // jalan lagi. Cuma nambah satu elemen sendiri (pointer-events: none, jadi gak nahan sentuhan);
+  // elemen situs, termasuk menu pilih server, gak disentuh sama sekali.
+  (function () {
+    var box = null, showTimer = 0, slowTimer = 0, visible = false;
+    function build() {
+      if (box || !document.documentElement) return box;
+      var st = document.createElement('style');
+      st.textContent = '@keyframes nfxspin{to{transform:rotate(360deg)}}' +
+        '#nfx-buffer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483646;' +
+        'pointer-events:none;display:none;flex-direction:column;align-items:center;gap:14px;font-family:sans-serif}' +
+        '#nfx-buffer i{width:64px;height:64px;border-radius:50%;box-sizing:border-box;' +
+        'border:6px solid rgba(255,255,255,.2);border-top-color:#e50914;animation:nfxspin .9s linear infinite}' +
+        '#nfx-buffer b{display:none;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 4px #000}';
+      box = document.createElement('div');
+      box.id = 'nfx-buffer';
+      box.innerHTML = '<i></i><b>Koneksi lagi lambat...</b>';
+      document.documentElement.appendChild(st);
+      document.documentElement.appendChild(box);
+      return box;
+    }
+    function setVisible(on) {
+      var b = build();
+      if (!b) return;
+      if (on) {
+        var host = document.fullscreenElement || document.webkitFullscreenElement || document.documentElement;
+        if (b.parentNode !== host && host.tagName !== 'VIDEO') host.appendChild(b);
+        b.style.display = 'flex';
+        if (!visible) {
+          b.lastChild.style.display = 'none';
+          slowTimer = setTimeout(function () { b.lastChild.style.display = 'block'; }, 12000);
+        }
+      } else {
+        b.style.display = 'none';
+        clearTimeout(slowTimer);
+      }
+      visible = on;
+    }
+    function check(v) {
+      showTimer = 0;
+      var stuck = !v.paused && !v.ended && v.readyState < 3;
+      if (stuck !== visible) setVisible(stuck);
+    }
+    ['waiting', 'seeking', 'stalled'].forEach(function (name) {
+      document.addEventListener(name, function (e) {
+        var v = e.target;
+        if (!v || v.tagName !== 'VIDEO' || showTimer) return;
+        showTimer = setTimeout(function () { check(v); }, 400);
+      }, true);
+    });
+    ['playing', 'canplay', 'seeked', 'pause', 'ended', 'emptied', 'abort', 'error'].forEach(function (name) {
+      document.addEventListener(name, function (e) {
+        if (!e.target || e.target.tagName !== 'VIDEO') return;
+        if (showTimer) { clearTimeout(showTimer); showTimer = 0; }
+        if (visible && (name !== 'canplay' || !e.target.paused)) setVisible(false);
+      }, true);
+    });
+    document.addEventListener('timeupdate', function (e) {
+      if (visible && e.target && e.target.tagName === 'VIDEO' && e.target.readyState >= 3) setVisible(false);
+    }, true);
+  })();
   if (window.top !== window) return;
   $STREAM_PLAYER_URL_FUNCTION
   var leaving = false;
