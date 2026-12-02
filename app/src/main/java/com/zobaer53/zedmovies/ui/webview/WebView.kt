@@ -51,7 +51,8 @@ fun VideoWebView(
     lifecycleOwner: LifecycleOwner,
     controller: PlayerController? = null,
     onEpisodeOpened: (StreamEpisode) -> Unit = {},
-    onWatchProgress: (String) -> Unit = {}
+    onWatchProgress: (String) -> Unit = {},
+    onPageChange: (String) -> Unit = {}
 ) {
     val filter = AdFilter.get()
     val filterViewModel = filter.viewModel
@@ -67,6 +68,7 @@ fun VideoWebView(
     var fileChooserCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val currentOnEpisodeOpened by rememberUpdatedState(onEpisodeOpened)
     val currentOnWatchProgress by rememberUpdatedState(onWatchProgress)
+    val currentOnPageChange by rememberUpdatedState(onPageChange)
     // Bumped to replace a WebView whose renderer died; see onRendererGone below.
     var webViewGeneration by remember { mutableIntStateOf(0) }
     var rendererCrashes by remember { mutableIntStateOf(0) }
@@ -304,6 +306,7 @@ fun VideoWebView(
                             }
                             pageUrl = newUrl
                             pageShown = true
+                            currentOnPageChange(newUrl)
                             updateOrientation()
                             parseStreamEpisode(newUrl)?.let { currentOnEpisodeOpened(it) }
                         },

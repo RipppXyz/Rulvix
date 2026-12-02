@@ -53,6 +53,10 @@ class WebViewActivity : ComponentActivity()  {
     // True while the player is the small floating window (Android picture-in-picture).
     private var isMiniPlayer by mutableStateOf(false)
 
+    // True while a video is on screen (a movie, or a TV episode). False on a TV show's series
+    // page: there is no video to shrink, so the arrow goes back and Home does not shrink it.
+    private var isVideoPage by mutableStateOf(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Starting another title replaces a player that is still floating, so two never play at once.
@@ -76,9 +80,11 @@ class WebViewActivity : ComponentActivity()  {
         }
         val filter = AdFilter.create(this)
         val type = intent.getStringExtra("type") ?: ""
+        val isTv = type.trim().lowercase() == "tv"
+        isVideoPage = !isTv
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsMiniPlayer()) {
             // Android 12+: pressing Home or swiping up also shrinks the video instead of pausing it.
-            setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(true).build())
+            setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(!isTv).build())
         }
         setContent {
             Surface(
@@ -86,14 +92,15 @@ class WebViewActivity : ComponentActivity()  {
                 color = MaterialTheme.colorScheme.background
             ) {
               Box {
-                // A TV show the user has watched opens at its last watched episode.
+                // A TV show always opens on its series page (episode list), on the season the
+                // user watched last, so another episode can be picked. Movies open the player.
                 val streamUrl by produceState<String?>(initialValue = null) {
-                    val resume = if (type.trim().lowercase() == "tv") {
-                        viewModel.getLastWatchedEpisode(tmdbId)
+                    value = if (isTv) {
+                        val resume = viewModel.getLastWatchedEpisode(tmdbId)
+                        buildStreamShowUrl(tmdbId, resume?.season)
                     } else {
-                        null
+                        buildStreamUrl(tmdbId, type, null)
                     }
-                    value = buildStreamUrl(tmdbId, type, resume)
                 }
                 streamUrl?.let { url ->
                     VideoWebView(
@@ -102,18 +109,29 @@ class WebViewActivity : ComponentActivity()  {
                         lifecycleOwner = this@WebViewActivity,
                         controller = controller,
                         onEpisodeOpened = viewModel::onEpisodeOpened,
-                        onWatchProgress = viewModel::onSiteWatchProgress
+                        onWatchProgress = viewModel::onSiteWatchProgress,
+                        onPageChange = ::onPageChanged
                     )
                 }
                 PlayerControls(
                     controller = controller,
                     lifecycleOwner = this@WebViewActivity,
                     hidden = isMiniPlayer,
-                    onBack = ::minimizeOrClose,
+                    // On a video the arrow shrinks it; on the series page it just goes back.
+                    onBack = { if (isVideoPage) minimizeOrClose() else finish() },
                     onPlayingChanged = ::keepScreenOn
                 )
               }
             }
+        }
+    }
+
+    /** Called whenever the player's page changes: only a video page may shrink into the mini player. */
+    private fun onPageChanged(url: String) {
+        val video = isStreamWatchUrl(url)
+        isVideoPage = video
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsMiniPlayer()) {
+            setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(video).build())
         }
     }
 
@@ -148,7 +166,7 @@ class WebViewActivity : ComponentActivity()  {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Before Android 12 there is no auto-enter, so shrink by hand when the user leaves.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) enterMiniPlayer()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && isVideoPage) enterMiniPlayer()
     }
 
     override fun onPictureInPictureModeChanged(

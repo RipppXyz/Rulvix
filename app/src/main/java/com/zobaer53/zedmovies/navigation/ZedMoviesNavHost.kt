@@ -7,8 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -23,6 +25,7 @@ import com.zobaer53.zedmovies.ui.notifications.navigation.notificationsGraph
 import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
 import com.zobaer53.zedmovies.ui.search.navigation.searchGraph
 import com.zobaer53.zedmovies.ui.tvshows.navigation.tvShowsGraph
+import com.zobaer53.zedmovies.ui.webview.WebViewActivity
 import com.zobaer53.zedmovies.ui.wishlist.navigation.wishlistGraph
 
 @Composable
@@ -36,8 +39,19 @@ fun ZedMoviesNavHost(
     onResetSystemBarsColor: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val openDetails: (com.zobaer53.zedmovies.data.model.MediaType.Details) -> Unit = {
-        onNavigateToDestination(DetailsDestination, DetailsDestination.createNavigationRoute(it))
+        if (it is com.zobaer53.zedmovies.data.model.MediaType.Details.TvShow) {
+            // TV show: lewatin halaman detail, langsung ke halaman series (daftar episode).
+            context.startActivity(
+                Intent(context, WebViewActivity::class.java).apply {
+                    putExtra("type", "tv")
+                    putExtra("tmdbId", it.id)
+                }
+            )
+        } else {
+            onNavigateToDestination(DetailsDestination, DetailsDestination.createNavigationRoute(it))
+        }
     }
     val openSearch = { onNavigateToDestination(SearchDestination, SearchDestination.route) }
     val openNotifications =
