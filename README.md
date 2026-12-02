@@ -1,16 +1,30 @@
 # Rulvix
 
-Fork NoFlix (Apache-2.0) untuk Android. Lihat `NOTICE` buat kredit dan atribusi TMDB.
+Aplikasi buat nonton film sama serial di HP Android. Tinggal cari judulnya, pilih, terus play. Info judul, poster, dan rating diambil dari TMDB.
 
-## Build lewat GitHub Actions
+[![Download Now](download.svg)](https://github.com/RipppXyz/Rulvix/releases/latest/download/Rulvix.apk)
 
-1. Settings -> Secrets and variables -> Actions -> New repository secret
-   - Name: `API_KEY`, isi: API key TMDB.
-2. Tab Actions -> "Build APK" -> Run workflow.
-3. Kalau hijau, buka build-nya, bagian Artifacts -> download `Rulvix-apk`.
+![versi](https://img.shields.io/github/v/release/RipppXyz/Rulvix?label=versi&style=flat-square&color=e50914)
+![diunduh](https://img.shields.io/github/downloads/RipppXyz/Rulvix/total?label=diunduh&style=flat-square&color=444444)
 
-## Tampilan
+Butuh Android 8.0 ke atas.
 
-- Tab bawah: Home, Movies, TV Shows, Wishlist. Movies dan TV Shows dipisah, masing-masing punya filter genre sendiri.
-- Lonceng di header: daftar film yang rilis dalam 30 hari terakhir (data TMDB "now playing"). Titik merah hilang setelah daftarnya dibuka.
-- Tombol panah di kiri atas player mengecilkan video jadi jendela mini (picture-in-picture) yang bisa digeser, jadi aplikasi tetap bisa dipakai.
+## Cara pasang
+
+1. Tekan tombol Download Now di atas, tunggu file `Rulvix.apk` selesai diunduh.
+2. Buka filenya. Kalo HP nanya soal install dari sumber yang gak dikenal, izinin aja (cuma sekali).
+3. Tekan Install. Udah.
+
+## Update
+
+Gak perlu download manual lagi. Tiap ada versi baru, app bakal ngasih tau pas dibuka, tinggal tekan Update. Kalo lagi males, tekan Nanti, nanti diingetin lagi 5 jam kemudian.
+
+## Nemu bug?
+
+Tulis di tab Issues. Sebutin HP lo apa, Android versi berapa, dan bagian mana yang error. Kalo ada pesan crash, tempel sekalian.
+
+## Lain-lain
+
+Hak cipta dan aturan pakai ada di [LICENSE.md](LICENSE.md). Komponen open source yang ikut di dalam app tercantum di [NOTICE](NOTICE).
+
+Rulvix memakai API TMDB tapi gak didukung atau disertifikasi oleh TMDB.
