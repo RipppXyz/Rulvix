@@ -1,0 +1,2 @@
+Ada notif update otomatis di dalam app.
+TV show sekarang langsung masuk ke halaman episode, dan tombol panah gak ngecilin halaman series lagi.

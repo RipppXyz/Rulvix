@@ -1,10 +1,13 @@
-# Bikin APK Rulvix otomatis tiap ada push ke main/master (atau klik "Run workflow" manual).
-# Hasil: tab Actions -> klik build yang hijau -> bagian Artifacts -> "Rulvix-apk".
+# Bikin APK Rulvix otomatis tiap ada push ke main/master (atau klik "Run workflow" manual),
+# terus langsung dirilis ke repo PUBLIK biar user bisa download dan app-nya dapet notif update.
+#
+# Versi naik sendiri tiap build: 1.0.<nomor build>. Lo gak perlu edit apa-apa.
 #
 # Secret WAJIB (Settings -> Secrets and variables -> Actions):
-#   API_KEY  = API key TMDB lu
-# Secret OPSIONAL (biar APK bisa di-update tanpa uninstall):
-#   RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+#   API_KEY                  = API key TMDB lu
+#   RELEASE_KEYSTORE_BASE64  = isi keystore (base64), kunci tetap biar update bisa nimpa
+#   RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+#   RELEASES_TOKEN           = token GitHub (fine-grained) buat repo publik, izin Contents: Read and write
 name: Build APK
 
 on:
@@ -14,12 +17,33 @@ on:
       - '**.md'
   workflow_dispatch:
 
+env:
+  # Repo PUBLIK tempat APK dirilis. GANTI sekali aja: username/nama-repo
+  RELEASES_REPO: GANTI-USERNAME/GANTI-NAMA-REPO
+  # Awalan versi. Hasilnya 1.0.<nomor build>. Mau 2.0.x? ganti jadi "2.0"
+  BASE_VERSION: "1.0"
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
+
+      - name: Cek pengaturan rilis
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          case "$RELEASES_REPO" in
+            GANTI-*) echo "::error::RELEASES_REPO di build.yml belum diganti ke repo publik lu (username/nama-repo)."; exit 1;;
+          esac
+          if [ -z "$RELEASES_TOKEN" ]; then
+            echo "::error::Secret RELEASES_TOKEN belum diisi."; exit 1
+          fi
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret RELEASE_KEYSTORE_BASE64 belum diisi. Tanpa kunci tetap, update lewat app bakal ditolak Android."; exit 1
+          fi
 
       - name: Pasang Java 17
         uses: actions/setup-java@v5
@@ -48,23 +72,14 @@ jobs:
             echo "::error::Secret API_KEY belum diisi. Isi dulu di Settings -> Secrets and variables -> Actions."
             exit 1
           fi
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-            STORE_PASS="$RELEASE_STORE_PASSWORD"; KEY_ALIAS="$RELEASE_KEY_ALIAS"; KEY_PASS="$RELEASE_KEY_PASSWORD"
-          else
-            echo "Keystore sendiri belum ada, bikin kunci sementara (APK tetap bisa diinstal)."
-            STORE_PASS="rulvix$(openssl rand -hex 12)"; KEY_ALIAS="rulvix"; KEY_PASS="$STORE_PASS"
-            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storetype PKCS12 \
-              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -dname "CN=Rulvix, O=Rulvix"
-          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
             echo "sdk.dir=$ANDROID_HOME"
             echo "API_KEY=$API_KEY"
             echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
-            echo "RELEASE_STORE_PASSWORD=$STORE_PASS"
-            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
-            echo "RELEASE_KEY_PASSWORD=$KEY_PASS"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
           } > local.properties
 
       - name: Build APK release
@@ -72,7 +87,8 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease \
             -PappVersionCode=${{ github.run_number }} \
-            -PappVersionName=1.0.${{ github.run_number }} \
+            -PappVersionName=${BASE_VERSION}.${{ github.run_number }} \
+            -PupdateRepo=${RELEASES_REPO} \
             --stacktrace
 
       - name: Cek APK udah ditandatangani
@@ -82,9 +98,41 @@ jobs:
           "$apksigner" verify --print-certs "$apk"
           cp "$apk" Rulvix.apk
 
-      - name: Upload APK
+      - name: Upload APK (arsip di Actions)
         uses: actions/upload-artifact@v4
         with:
           name: Rulvix-apk
           path: Rulvix.apk
           if-no-files-found: error
+
+      - name: Rilis ke repo publik
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          VER="${BASE_VERSION}.${{ github.run_number }}"
+          if [ -f RELEASE_NOTES.txt ]; then
+            head -c 500 RELEASE_NOTES.txt > "$RUNNER_TEMP/notes.txt"
+          else
+            echo "Perbaikan dan peningkatan." > "$RUNNER_TEMP/notes.txt"
+          fi
+          gh release create "v${VER}" Rulvix.apk \
+            --repo "$RELEASES_REPO" \
+            --title "Rulvix ${VER}" \
+            --notes-file "$RUNNER_TEMP/notes.txt"
+
+      - name: Update README di repo publik
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${RELEASES_REPO}.git"
+          git clone "$URL" pub 2>/dev/null || { mkdir pub; git -C pub init -q -b main; git -C pub remote add origin "$URL"; }
+          cp release-repo/* pub/
+          sed -i "s#__REPO__#${RELEASES_REPO}#g" pub/README.md
+          cd pub
+          git config user.name "release-bot"
+          git config user.email "release-bot@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "update info"
+            git push -q origin HEAD:main
+          fi

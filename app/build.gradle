@@ -17,8 +17,8 @@ android {
         applicationId "com.stream.rulvix"
         minSdk 26
         targetSdk 37
-        // CI passes -PappVersionCode/-PappVersionName (see .github/workflows/release.yml).
-        // To start a new minor/major line, raise versionName here; CI releases it next.
+        // CI passes -PappVersionCode/-PappVersionName/-PupdateRepo (see .github/workflows/build.yml).
+        // Versi naik otomatis tiap build. Mau ganti awalan (2.0.x), ubah BASE_VERSION di build.yml.
         versionCode project.hasProperty("appVersionCode") ? project.property("appVersionCode").toInteger() : 3
         versionName project.findProperty("appVersionName") ?: "3.0.0"
         // -PappIdSuffix=.test installs a test build next to a real install without touching
@@ -32,6 +32,8 @@ android {
         Properties properties = new Properties()
         properties.load(project.rootProject.file("local.properties").newDataInputStream())
         buildConfigField "String","API_KEY","\"${properties.getProperty("API_KEY")}\""
+        // Repo publik tempat rilis APK (owner/nama). Kosong = fitur update mati (build lokal).
+        buildConfigField "String", "UPDATE_REPO", "\"${project.findProperty("updateRepo") ?: ""}\""
     }
 
     signingConfigs {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.zobaer53.zedmovies.ui.RulvixIntro
 import com.zobaer53.zedmovies.ui.zedMoviesApp
+import com.zobaer53.zedmovies.update.UpdateDialog
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -42,6 +43,7 @@ class zedMoviesActivity : ComponentActivity() {
             Box {
                 zedMoviesApp()
                 if (showIntro) RulvixIntro(onFinished = { showIntro = false })
+                if (!showIntro && crashLog == null) UpdateDialog()
                 crashLog?.let { log ->
                     CrashDialog(log = log, onDismiss = {
                         CrashReporter.clear(applicationContext)
