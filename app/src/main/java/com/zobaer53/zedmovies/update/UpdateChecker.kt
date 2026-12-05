@@ -124,7 +124,7 @@ object UpdateChecker {
                 }
             }
             if (url.isNullOrBlank() || !url.startsWith("https://")) return@withContext null
-            UpdateInfo(code, tag.removePrefix("v"), url, json.optString("body").trim().take(300), size)
+            UpdateInfo(code, tag.removePrefix("v"), url, json.optString("body").trim().take(800), size)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

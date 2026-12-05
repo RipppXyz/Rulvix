@@ -24,6 +24,15 @@ data class UpdateUiState(
     val progress: Float = 0f
 )
 
+/** Hasil tombol "Cek update" di Settings. */
+sealed interface ManualCheck {
+    data object Idle : ManualCheck
+    data object Checking : ManualCheck
+    data object UpToDate : ManualCheck
+    data object Failed : ManualCheck
+    data class Available(val info: UpdateInfo) : ManualCheck
+}
+
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
     @ApplicationContext private val context: Context
@@ -31,6 +40,9 @@ class UpdateViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(UpdateUiState())
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
+
+    private val _manual = MutableStateFlow<ManualCheck>(ManualCheck.Idle)
+    val manual: StateFlow<ManualCheck> = _manual.asStateFlow()
 
     private var downloadJob: Job? = null
     private var checkJob: Job? = null
@@ -73,6 +85,47 @@ class UpdateViewModel @Inject constructor(
                 // gagal ngecek = diem aja, jangan ganggu user
             }
         }
+    }
+
+    /**
+     * Tombol "Cek update" di Settings: langsung nanya GitHub, gak ikut batas 2 jam, jam diam, atau
+     * "Nanti". Kalau ada versi baru, dialog update muncul seperti biasa.
+     */
+    fun checkNow() {
+        if (_manual.value == ManualCheck.Checking) return
+        val repo = BuildConfig.UPDATE_REPO
+        if (repo.isBlank()) {
+            _manual.value = ManualCheck.Failed // build lokal tanpa repo rilis
+            return
+        }
+        _manual.value = ManualCheck.Checking
+        viewModelScope.launch {
+            try {
+                val installed = UpdateChecker.installedVersionCode(context)
+                val latest = UpdateChecker.fetchLatest(repo)
+                if (latest == null) {
+                    _manual.value = ManualCheck.Failed
+                    return@launch
+                }
+                UpdateChecker.markChecked(context)
+                UpdateChecker.saveCached(context, latest)
+                if (latest.versionCode <= installed) {
+                    _manual.value = ManualCheck.UpToDate
+                    return@launch
+                }
+                _manual.value = ManualCheck.Available(latest)
+                showOffer(latest)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _manual.value = ManualCheck.Failed
+            }
+        }
+    }
+
+    /** Munculin lagi dialog update (misal habis dipencet "Nanti"). */
+    fun showOffer(info: UpdateInfo) {
+        if (_state.value.phase == UpdatePhase.Hidden) _state.value = UpdateUiState(UpdatePhase.Offer, info)
     }
 
     /** Dipanggil tiap app kebuka atau balik ke layar. Cek beneran cuma jalan kalau sudah lewat 2 jam. */

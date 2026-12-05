@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.ui.live
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -123,4 +125,16 @@ class LivePlayerActivity : ComponentActivity() {
         const val ExtraReferrer = "live_referrer"
         const val ExtraUserAgent = "live_user_agent"
     }
+}
+
+/** Buka pemutar channel TV fullscreen. */
+fun launchLivePlayer(context: Context, channel: LiveChannel) {
+    context.startActivity(
+        Intent(context, LivePlayerActivity::class.java).apply {
+            putExtra(LivePlayerActivity.ExtraName, channel.name)
+            putExtra(LivePlayerActivity.ExtraUrl, channel.url)
+            putExtra(LivePlayerActivity.ExtraReferrer, channel.referrer)
+            putExtra(LivePlayerActivity.ExtraUserAgent, channel.userAgent)
+        }
+    )
 }

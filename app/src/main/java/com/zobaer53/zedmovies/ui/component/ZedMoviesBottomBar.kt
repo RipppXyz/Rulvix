@@ -103,6 +103,11 @@ private fun BottomBarItem(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "tabScale"
     )
+    val indicator by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(220),
+        label = "tabIndicator"
+    )
     val label = stringResource(id = destination.textResourceId)
     Column(
         modifier = modifier
@@ -114,6 +119,14 @@ private fun BottomBarItem(
             ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Garis merah di atas tab yang aktif.
+        Box(
+            modifier = Modifier
+                .padding(bottom = 6.dp)
+                .size(width = 26.dp, height = 3.dp)
+                .clip(RoundedCornerShape(50))
+                .background(zedMoviesTheme.colors.accent.copy(alpha = indicator))
+        )
         Icon(
             painter = painterResource(id = destination.iconResourceId),
             contentDescription = label,

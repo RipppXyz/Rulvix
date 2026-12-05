@@ -54,6 +54,7 @@ import com.zobaer53.zedmovies.data.common.result.ZedMoviesResult
 import com.zobaer53.zedmovies.data.datastore.PreferencesDataStoreDataSource
 import com.zobaer53.zedmovies.data.mapper.asGenreModels
 import com.zobaer53.zedmovies.data.model.Genre
+import com.zobaer53.zedmovies.data.model.ReleaseUnlockDelayDays
 import com.zobaer53.zedmovies.data.network.api.zedMoviesApi
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asGenres
 import com.zobaer53.zedmovies.navigation.ReleaseGate
@@ -136,7 +137,8 @@ class HomeBannerViewModel @Inject constructor(
 }
 
 private fun isReleased(date: String?): Boolean = try {
-    !date.isNullOrBlank() && !LocalDate.parse(date).isAfter(LocalDate.now())
+    !date.isNullOrBlank() &&
+        !LocalDate.parse(date).plusDays(ReleaseUnlockDelayDays).isAfter(LocalDate.now())
 } catch (e: Exception) {
     false
 }
