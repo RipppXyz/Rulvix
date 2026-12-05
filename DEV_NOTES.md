@@ -30,6 +30,8 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 ## Update di dalam app (`.../update/`)
 - Cek rilis GitHub pas app dibuka atau balik ke layar, maksimal 2 jam sekali, dan diam jam 22.00-03.00
   waktu HP (gak ngecek, gak munculin dialog). Tombol "Nanti" = diingetin 5 jam lagi.
+- `fetchLatest` nyoba API GitHub dulu (ada catatan rilis); kalau gagal (misal 403 kena batas 60/jam per IP) pakai
+  jalur cadangan lewat halaman `releases/latest` (tanpa catatan rilis).
 - Jangan nambah polling, service, WorkManager, atau loop di background (boros batre).
 - Semua error ditelen, jangan sampe bikin crash. Nama file APK `Rulvix.apk` dan authority
   `${applicationId}.updates` jangan diubah tanpa ngubah `build.yml` dan manifest sekaligus.
