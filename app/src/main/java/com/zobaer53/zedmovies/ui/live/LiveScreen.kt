@@ -20,24 +20,63 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.component.SectionHeader
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage
+import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesTopAppBar
+import com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesBackButton
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 
-/** Daftar channel penuh (cari + filter kategori), dipakai di tab "TV Channels" halaman TV Show. */
+/** Halaman daftar channel penuh, dengan top bar dan tombol back kayak halaman See all film. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LiveChannelsRoute(
+    onBackButtonClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: LiveViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            zedMoviesTopAppBar(
+                titleResourceId = R.string.live_tv_channels,
+                navigationIcon = { zedMoviesBackButton(onClick = onBackButtonClick) }
+            )
+        }
+    ) { innerPadding ->
+        LiveChannelList(
+            state = state,
+            onQueryChange = viewModel::onQueryChange,
+            onGroupChange = viewModel::onGroupChange,
+            onRetry = { viewModel.load(forceRefresh = true) },
+            onChannelClick = { launchLivePlayer(context, it) },
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+        )
+    }
+}
+
+/** Daftar channel penuh: kolom cari, filter kategori, dan daftar channel. */
 @Composable
 internal fun LiveChannelList(
     state: LiveUiState,

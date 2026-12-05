@@ -1,6 +1,5 @@
 package com.zobaer53.zedmovies.ui.settings
 
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -46,7 +45,6 @@ import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 import com.zobaer53.zedmovies.update.LocalUpdateViewModel
 import com.zobaer53.zedmovies.update.ManualCheck
 import com.zobaer53.zedmovies.update.UpdateChecker
-import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val DefaultRepo = "RipppXyz/Rulvix"
@@ -57,7 +55,6 @@ private data class AppInfo(
     val repo: String,
     val device: String,
     val android: String,
-    val ram: String,
     val abi: String
 )
 
@@ -70,13 +67,6 @@ private fun readInfo(context: Context): AppInfo {
         }
         ) ?: "-"
     val code = UpdateChecker.installedVersionCode(context).takeIf { it != Long.MAX_VALUE } ?: 0L
-    val memory = ActivityManager.MemoryInfo()
-    val ram = try {
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
-        String.format(Locale.US, "%.1f GB", memory.totalMem / (1024.0 * 1024.0 * 1024.0))
-    } catch (e: Exception) {
-        "-"
-    }
     val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }
     return AppInfo(
         versionName = versionName,
@@ -84,7 +74,6 @@ private fun readInfo(context: Context): AppInfo {
         repo = BuildConfig.UPDATE_REPO.ifBlank { DefaultRepo },
         device = "$maker ${Build.MODEL}".trim(),
         android = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-        ram = ram,
         abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "-"
     )
 }
@@ -142,7 +131,6 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
             Section(title = "Perangkat") {
                 InfoRow("HP", info.device)
                 InfoRow("Sistem", info.android)
-                InfoRow("RAM", info.ram)
                 InfoRow("Arsitektur", info.abi)
             }
 

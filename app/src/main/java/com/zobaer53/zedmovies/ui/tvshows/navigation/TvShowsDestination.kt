@@ -15,6 +15,7 @@ object TvShowsDestination : zedMoviesNavigationDestination {
 
 fun NavGraphBuilder.tvShowsGraph(
     onSeeAllClick: (MediaType.Common) -> Unit,
+    onSeeAllChannelsClick: () -> Unit,
     onTvShowClick: (Int) -> Unit,
     onSearchClick: () -> Unit,
     onBellClick: () -> Unit
@@ -23,6 +24,7 @@ fun NavGraphBuilder.tvShowsGraph(
     TvShowsRoute(
         onChannelClick = { launchLivePlayer(context, it) },
         onSeeAllClick = onSeeAllClick,
+        onSeeAllChannelsClick = onSeeAllChannelsClick,
         onTvShowClick = onTvShowClick,
         onSearchClick = onSearchClick,
         onBellClick = onBellClick
