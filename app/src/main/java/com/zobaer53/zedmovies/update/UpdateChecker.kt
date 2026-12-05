@@ -97,22 +97,30 @@ object UpdateChecker {
     fun loadCached(context: Context): UpdateInfo? =
         prefs(context).getString(KEY_CACHED, null)?.let { UpdateInfo.fromJson(it) }
 
+    /**
+     * Rilis terbaru. Jalur utama: API GitHub (lengkap dengan catatan rilis). API tanpa login dibatasi
+     * 60 permintaan per jam per alamat IP (jaringan seluler yang dipakai ramai-ramai gampang kena
+     * 403), jadi kalau gagal dicoba jalur cadangan lewat halaman rilis biasa yang gak kena batas itu.
+     */
     suspend fun fetchLatest(repo: String): UpdateInfo? = withContext(Dispatchers.IO) {
+        fetchViaApi(repo) ?: fetchViaReleasePage(repo)
+    }
+
+    private fun fetchViaApi(repo: String): UpdateInfo? {
         var conn: HttpURLConnection? = null
-        try {
+        return try {
             conn = (URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "Rulvix-Updater")
             }
-            if (conn.responseCode != 200) return@withContext null
+            if (conn.responseCode != 200) return null
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val tag = json.optString("tag_name")
-            // Tag-nya "v1.0.12": angka terakhir = versionCode (nomor build).
-            val code = Regex("(\\d+)\\D*$").find(tag)?.groupValues?.get(1)?.toLongOrNull()
-                ?: return@withContext null
-            val assets = json.optJSONArray("assets") ?: return@withContext null
+            // Tag-nya "v2.0.12": angka terakhir = versionCode (nomor build).
+            val code = Regex("(\\d+)\\D*$").find(tag)?.groupValues?.get(1)?.toLongOrNull() ?: return null
+            val assets = json.optJSONArray("assets") ?: return null
             var url: String? = null
             var size = 0L
             for (i in 0 until assets.length()) {
@@ -123,7 +131,7 @@ object UpdateChecker {
                     break
                 }
             }
-            if (url.isNullOrBlank() || !url.startsWith("https://")) return@withContext null
+            if (url.isNullOrBlank() || !url.startsWith("https://")) return null
             // Catatan rilis: maksimal 12 poin, dipotong per baris (bukan di tengah kalimat).
             val notes = json.optString("body").lines()
                 .map { it.trim() }.filter { it.isNotEmpty() }
@@ -137,4 +145,41 @@ object UpdateChecker {
             conn?.disconnect()
         }
     }
+
+    /**
+     * Cadangan tanpa API: `github.com/<repo>/releases/latest` mengalihkan ke `/releases/tag/<tag>`,
+     * dan APK-nya selalu di `/releases/download/<tag>/Rulvix.apk`. Catatan rilis gak ikut (kosong).
+     */
+    private fun fetchViaReleasePage(repo: String): UpdateInfo? {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = openNoRedirect("https://github.com/$repo/releases/latest", "GET")
+            if (conn.responseCode !in 300..399) return null
+            val location = conn.getHeaderField("Location") ?: return null
+            conn.disconnect()
+            val tag = location.substringAfter("/releases/tag/", "").substringBefore('?').substringBefore('/')
+            if (tag.isBlank()) return null
+            val code = Regex("(\\d+)\\D*$").find(tag)?.groupValues?.get(1)?.toLongOrNull() ?: return null
+            val apk = "https://github.com/$repo/releases/download/$tag/$APK_NAME"
+            // APK-nya beneran ada? (200 atau dialihkan ke penyimpanan file = ada, 404 = belum ada)
+            conn = openNoRedirect(apk, "HEAD")
+            if (conn.responseCode !in 200..399) return null
+            UpdateInfo(code, tag.removePrefix("v"), apk, "", 0L)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun openNoRedirect(address: String, method: String): HttpURLConnection =
+        (URL(address).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            requestMethod = method
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("User-Agent", "Rulvix-Updater")
+        }
 }

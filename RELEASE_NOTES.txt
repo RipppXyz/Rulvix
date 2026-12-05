@@ -7,3 +7,4 @@ Channel yang nyasar (misal Indosiar muter Moji) dicegah: stream yang alamatnya n
 Sumber channel ditambah: playlist baru dan YouTube Live resmi Kompas TV.
 Catatan update dirapihin: maksimal 12 poin, dan gak nampilin catatan lama kalau rilis ini gak ngisi yang baru.
 Alamat situs film pindah ke framextv.fun.
+Cek update lebih tahan: kalau API GitHub lagi kena batas, otomatis pakai jalur cadangan.
