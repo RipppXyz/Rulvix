@@ -37,6 +37,7 @@
     <string name="live_empty">Channel nggak ditemukan</string>
     <string name="live_error">Daftar channel gagal dimuat. Cek internet lo, terus coba lagi.</string>
     <string name="live_badge">LIVE</string>
+    <string name="live_badge_web">WEB</string>
     <string name="live_play_error">Channel ini lagi nggak bisa diputar. Mungkin lagi mati atau diblok di wilayah lo.</string>
     <string name="action">action</string>
     <string name="adventure">adventure</string>

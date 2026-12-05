@@ -15,3 +15,6 @@ local.properties
 *.jks
 *.keystore
 *.log
+
+# Zip kiriman buat update (jangan ikut ke-commit)
+*.zip

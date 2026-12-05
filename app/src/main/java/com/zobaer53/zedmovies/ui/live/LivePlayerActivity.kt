@@ -3,6 +3,8 @@ package com.zobaer53.zedmovies.ui.live
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.View
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -46,6 +48,12 @@ class LivePlayerActivity : ComponentActivity() {
             setBackgroundColor(Color.BLACK)
             setShowNextButton(false)
             setShowPreviousButton(false)
+            // Siaran langsung: gak ada mundur/maju 10 detik dan gak ada durasi.
+            setShowRewindButton(false)
+            setShowFastForwardButton(false)
+            setControllerVisibilityListener(
+                PlayerView.ControllerVisibilityListener { hideTimeViews() }
+            )
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
             controllerShowTimeoutMs = 3500
         }
@@ -57,10 +65,26 @@ class LivePlayerActivity : ComponentActivity() {
             text = getString(R.string.live_play_error)
             visibility = android.view.View.GONE
         }
+        val liveBadge = TextView(this).apply {
+            text = "\u25CF LIVE   ${intent.getStringExtra(ExtraName).orEmpty()}"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(28, 12, 28, 12)
+            background = GradientDrawable().apply {
+                cornerRadius = 60f
+                setColor(Color.parseColor("#CC1A1A"))
+            }
+        }
         setContentView(
             FrameLayout(this).apply {
                 setBackgroundColor(Color.BLACK)
                 addView(playerView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                addView(liveBadge, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.START
+                    setMargins(48, 40, 0, 0)
+                })
                 addView(errorView, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
                 ))
@@ -71,7 +95,12 @@ class LivePlayerActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (player == null) startPlayer()
-        player?.playWhenReady = true
+        player?.let {
+            // Balik dari background: loncat ke siaran yang lagi tayang, bukan lanjut dari yang ketinggalan.
+            if (it.isCurrentMediaItemLive) it.seekToDefaultPosition()
+            it.playWhenReady = true
+        }
+        hideTimeViews()
     }
 
     override fun onStop() {
@@ -104,15 +133,35 @@ class LivePlayerActivity : ComponentActivity() {
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
             .build()
         exo.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) = showError()
+            override fun onPlayerError(error: PlaybackException) {
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    // Ketinggalan dari siaran: loncat ke yang lagi tayang dan muat ulang.
+                    exo.seekToDefaultPosition()
+                    exo.prepare()
+                } else {
+                    showError()
+                }
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) errorView.visibility = android.view.View.GONE
             }
         })
+        // Kualitas: selalu coba yang tertinggi yang didukung HP (HD kalau streamnya ada).
+        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+            .setForceHighestSupportedBitrate(true)
+            .build()
         playerView.player = exo
         exo.setMediaItem(MediaItem.fromUri(url))
         exo.prepare()
         player = exo
+    }
+
+    /** Sembunyiin garis durasi dan angka waktu, karena siaran langsung gak punya awal dan akhir. */
+    private fun hideTimeViews() {
+        for (name in listOf("exo_progress", "exo_position", "exo_duration", "exo_time")) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) playerView.findViewById<View>(id)?.visibility = View.GONE
+        }
     }
 
     private fun showError() {
@@ -129,6 +178,15 @@ class LivePlayerActivity : ComponentActivity() {
 
 /** Buka pemutar channel TV fullscreen. */
 fun launchLivePlayer(context: Context, channel: LiveChannel) {
+    if (channel.isWeb) {
+        context.startActivity(
+            Intent(context, LiveWebActivity::class.java).apply {
+                putExtra(LivePlayerActivity.ExtraName, channel.name)
+                putExtra(LivePlayerActivity.ExtraUrl, channel.url)
+            }
+        )
+        return
+    }
     context.startActivity(
         Intent(context, LivePlayerActivity::class.java).apply {
             putExtra(LivePlayerActivity.ExtraName, channel.name)
