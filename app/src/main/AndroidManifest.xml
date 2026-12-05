@@ -42,6 +42,11 @@
             android:theme="@style/Theme.NoActionbar.FullScreen.zedMovies"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard" />
         <activity
+            android:name=".ui.live.LiveWebActivity"
+            android:exported="false"
+            android:theme="@style/Theme.NoActionbar.FullScreen.zedMovies"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard" />
+        <activity
             android:name=".ui.trailer.TrailerActivity"
             android:exported="false"
             android:theme="@style/Theme.zedMovies.Trailer"

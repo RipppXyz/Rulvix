@@ -34,7 +34,9 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 ## Live TV
 - Channel TV ada di halaman TV Show (`ui/tvshows/TvShowsScreen.kt`, chip All / TV Channels / TV Shows), kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
   (alamat di `LiveRepository.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
-- Diputar native lewat Media3 (`LivePlayerActivity`), bukan WebView. Ini terpisah dari player film/serial.
+- Diputar native lewat Media3 (`LivePlayerActivity`, UI live tanpa durasi). Channel yang gak ada stream gratisnya
+  (MNCTV dll) lewat situs web di `LiveWebActivity` (ad blocker yang sama + blok pindah situs). Terpisah dari player film.
+- Sumber playlist dan daftar channel web ada di `LiveRepository.kt`. Cuma channel ber-logo yang tampil.
 - Stream milik pihak ketiga: bisa mati atau diblok kapan aja. Bukan tanggung jawab app.
 
 ## Settings

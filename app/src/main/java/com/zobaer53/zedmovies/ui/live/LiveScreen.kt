@@ -75,7 +75,7 @@ internal fun LiveChannelList(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(state.visible, key = { it.url }) { channel ->
+                    items(state.visible, key = { it.key }) { channel ->
                         ChannelRow(channel = channel, onClick = { onChannelClick(channel) })
                     }
                 }
@@ -105,7 +105,7 @@ internal fun LazyGridScope.liveChannelsSection(
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(state.channels.take(MaxRowChannels), key = { it.url }) { channel ->
+                items(state.channels.take(MaxRowChannels), key = { it.key }) { channel ->
                     ChannelCard(channel = channel, onClick = { onChannelClick(channel) })
                 }
             }
@@ -147,7 +147,7 @@ private fun ChannelCard(channel: LiveChannel, onClick: () -> Unit) {
                 )
             }
             Text(
-                text = stringResource(R.string.live_badge),
+                text = stringResource(if (channel.isWeb) R.string.live_badge_web else R.string.live_badge),
                 style = zedMoviesTheme.typography.semiBold.h7,
                 color = zedMoviesTheme.colors.accent,
                 modifier = Modifier
@@ -281,7 +281,7 @@ private fun ChannelRow(channel: LiveChannel, onClick: () -> Unit) {
             )
         }
         Text(
-            text = stringResource(R.string.live_badge),
+            text = stringResource(if (channel.isWeb) R.string.live_badge_web else R.string.live_badge),
             style = zedMoviesTheme.typography.semiBold.h6,
             color = zedMoviesTheme.colors.accent,
             modifier = Modifier

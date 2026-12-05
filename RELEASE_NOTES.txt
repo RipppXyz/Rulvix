@@ -1,3 +1,6 @@
+Live TV: tampilannya sekarang beneran siaran langsung (tanpa durasi dan tanpa mundur-maju), selalu coba kualitas tertinggi yang ada.
+Daftar channel sekarang dari beberapa sumber gratisan, cuma channel yang ada logonya yang tampil, dan yang dobel disatuin.
+Ada MNCTV, RCTI, GTV, dan iNews lewat situs web (pakai ad blocker, label WEB). Kalau channel web ini nggak mau muter, itu dari situsnya.
 Halaman TV Show sekarang ada channel TV langsung: geser, pencet, langsung nonton. Ada chip All, TV Channels, dan TV Shows.
 Tab baru Settings: info versi, HP, developer, link repo GitHub, dan tombol Cek update manual.
 Menu bawah jadi Home, Movies, TV Show, Wish list, Settings, dengan garis merah di tab yang aktif.
