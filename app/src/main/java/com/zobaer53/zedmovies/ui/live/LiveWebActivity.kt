@@ -14,6 +14,7 @@ import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -27,7 +28,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.zobaer53.zedmovies.RulvixConfig
 import io.github.edsuns.adfilter.AdFilter
+import java.util.concurrent.TimeUnit
 
 /**
  * Channel TV dari situs web (misalnya MNCTV). Halaman situs dimuat di belakang layar dengan ad
@@ -35,7 +38,7 @@ import io.github.edsuns.adfilter.AdFilter
  * pemutar native ([LivePlayerActivity]). Hasilnya video doang: tanpa halaman situs, tanpa iklan
  * halaman, dengan kontrol di bawah, sama kayak channel playlist.
  *
- * Kalau stream gak ketemu dalam [SniffTimeoutMs], halaman ditampilin sebagai cadangan dengan
+ * Kalau stream gak ketemu dalam [RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS] detik, halaman ditampilin sebagai cadangan dengan
  * cuma elemen video-nya (sisanya disembunyiin) dan tombol play/mute di bawah.
  */
 class LiveWebActivity : ComponentActivity() {
@@ -52,6 +55,10 @@ class LiveWebActivity : ComponentActivity() {
     private var pageUrl = ""
     private var channelName = ""
 
+    // Rantai sumber channel ini dan posisi halaman yang lagi dicoba.
+    private var sources: List<LiveSource> = emptyList()
+    private var sourceIndex = 0
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +69,8 @@ class LiveWebActivity : ComponentActivity() {
         }
         pageUrl = url
         channelName = intent.getStringExtra(LivePlayerActivity.ExtraName).orEmpty()
+        sources = sourcesFromJson(intent.getStringExtra(LivePlayerActivity.ExtraSources))
+        sourceIndex = intent.getIntExtra(LivePlayerActivity.ExtraIndex, 0)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -90,6 +99,7 @@ class LiveWebActivity : ComponentActivity() {
             allowedBases = allowedBases(url),
             onStream = ::onStreamFound,
             onPageDone = ::onPageDone,
+            onPageFailed = ::onPageFailed,
             onRendererGone = { finish() }
         )
         web.webChromeClient = object : WebChromeClient() {
@@ -162,7 +172,7 @@ class LiveWebActivity : ComponentActivity() {
             }
         })
 
-        handler.postDelayed(::showFallback, SniffTimeoutMs)
+        handler.postDelayed(::onSniffTimeout, TimeUnit.SECONDS.toMillis(RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS))
         web.loadUrl(url)
     }
 
@@ -195,6 +205,9 @@ class LiveWebActivity : ComponentActivity() {
                 headers["User-Agent"] ?: headers["user-agent"] ?: web?.settings?.userAgentString
             )
             putExtra(LivePlayerActivity.ExtraCookie, CookieManager.getInstance().getCookie(streamUrl))
+            // Kalau stream yang ketangkep ini mati, pemutar lanjut ke sumber setelah halaman ini.
+            putExtra(LivePlayerActivity.ExtraSources, sources.toJsonString())
+            putExtra(LivePlayerActivity.ExtraIndex, sourceIndex)
         }
         startActivity(intent)
         finish()
@@ -204,6 +217,35 @@ class LiveWebActivity : ComponentActivity() {
     private fun onPageDone() {
         if (handedOff) return
         runVideoJs(KickPlaybackScript)
+    }
+
+    /** Halaman gak ngasih stream tepat waktu: pindah ke sumber berikutnya, atau tampilin halaman kalau ini yang terakhir. */
+    private fun onSniffTimeout() {
+        if (handedOff || isFinishing) return
+        // Lagi di background: Android ngelarang buka layar dari sana, tunggu balik dulu.
+        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            handler.postDelayed(::onSniffTimeout, 3_000L)
+            return
+        }
+        if (!openNextSource()) showFallback()
+    }
+
+    /** Halaman gagal dimuat sama sekali (offline, diblok): langsung coba sumber berikutnya. */
+    private fun onPageFailed() {
+        if (handedOff || isFinishing) return
+        if (!openNextSource()) status.text = "Siaran $channelName lagi nggak bisa dibuka."
+    }
+
+    private fun openNextSource(): Boolean {
+        if (sourceIndex + 1 >= sources.size) return false
+        handedOff = true
+        handler.removeCallbacksAndMessages(null)
+        if (!startLiveSource(this, channelName, sources, sourceIndex + 1)) {
+            handedOff = false
+            return false
+        }
+        finish()
+        return true
     }
 
     /** Stream gak ketemu: tampilin halaman tapi cuma videonya. */
@@ -266,6 +308,7 @@ class LiveWebActivity : ComponentActivity() {
         private val allowedBases: Set<String>,
         private val onStream: (String, Map<String, String>) -> Unit,
         private val onPageDone: () -> Unit,
+        private val onPageFailed: () -> Unit,
         private val onRendererGone: () -> Unit
     ) : WebViewClient() {
         private val filter = AdFilter.get()
@@ -281,7 +324,7 @@ class LiveWebActivity : ComponentActivity() {
             // Stream video (playlist HLS) yang lolos dari filter iklan: itu yang kita cari.
             if (!result.shouldBlock && !request.isForMainFrame) {
                 val address = request.url.toString()
-                if (request.url.path.orEmpty().lowercase().endsWith(".m3u8")) {
+                if (request.url.path.orEmpty().lowercase().endsWith(".m3u8") && !looksLikeAd(address)) {
                     val headers = HashMap(request.requestHeaders)
                     main.post { onStream(address, headers) }
                 }
@@ -305,6 +348,10 @@ class LiveWebActivity : ComponentActivity() {
             onPageDone()
         }
 
+        override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+            if (request?.isForMainFrame == true) main.post { onPageFailed() }
+        }
+
         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
             onRendererGone()
             return true
@@ -312,7 +359,13 @@ class LiveWebActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val SniffTimeoutMs = 25_000L
+        /** Alamat playlist iklan video (VAST/preroll) yang lolos filter jangan dikira siaran. */
+        val AdHints = listOf("/ads/", "/ad/", "adserver", "preroll", "vast", "doubleclick", "imasdk", "adsystem", "advert")
+
+        fun looksLikeAd(url: String): Boolean {
+            val lower = url.lowercase()
+            return AdHints.any { lower.contains(it) }
+        }
 
         /** Situs satu grup perusahaan yang boleh saling pindah halaman. */
         val MncFamily = setOf("inews.id", "rctiplus.com", "rctiplus.id", "mncgroup.com")
@@ -327,6 +380,11 @@ class LiveWebActivity : ComponentActivity() {
                 document.querySelectorAll('video').forEach(function(v){
                   try{ v.muted=true; var p=v.play(); if(p&&p.catch)p.catch(function(){}); }catch(e){}
                 });
+                if(n%3===0){
+                  document.querySelectorAll('.vjs-big-play-button,.jw-icon-display,.plyr__control--overlaid,[aria-label="Play"],[class*="play-button"],[class*="PlayButton"]').forEach(function(b){
+                    try{ b.click(); }catch(e){}
+                  });
+                }
                 if(++n>20)clearInterval(t);
               },1000);
             })();
@@ -341,8 +399,21 @@ class LiveWebActivity : ComponentActivity() {
                 'body *{visibility:hidden!important}'+
                 'video{visibility:visible!important;position:fixed!important;top:0!important;left:0!important;'+
                 'width:100vw!important;height:100vh!important;object-fit:contain!important;'+
+                'z-index:2147483647!important;background:#000!important}'+
+                'iframe.__rx{visibility:visible!important;position:fixed!important;top:0!important;left:0!important;'+
+                'width:100vw!important;height:100vh!important;border:0!important;'+
                 'z-index:2147483647!important;background:#000!important}';
               document.head.appendChild(s);
+              /* Player di dalam iframe (video gak ada di halaman utama): iframe terbesar yang dipenuhin layar. */
+              setInterval(function(){
+                if(document.querySelector('video'))return;
+                var best=null,area=0;
+                document.querySelectorAll('iframe').forEach(function(f){
+                  var r=f.getBoundingClientRect(),a=r.width*r.height;
+                  if(a>area){area=a;best=f;}
+                });
+                if(best&&area>40000)best.classList.add('__rx');
+              },1500);
               setInterval(function(){
                 document.querySelectorAll('video').forEach(function(v){
                   try{ v.controls=false; v.muted=false; if(v.paused){var p=v.play(); if(p&&p.catch)p.catch(function(){});} }catch(e){}

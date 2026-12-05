@@ -9,6 +9,15 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
   (`app/src/main/java/com/zobaer53/zedmovies/ui/webview/`). Menu pilih server di pojok kanan atas
   player itu milik situs dan sengaja tidak diubah.
 
+## Ganti alamat / sumber: cukup SATU file
+- `app/src/main/java/com/zobaer53/zedmovies/RulvixConfig.kt` isinya domain situs film (`MOVIE_DOMAIN`),
+  daftar playlist channel TV (`PLAYLISTS`), situs web cadangan per channel (`WEB_CHANNELS`), urutan channel
+  populer, dan batas waktu. Edit file itu, commit, push: GitHub Actions build ulang, versi naik sendiri, app
+  yang terpasang dapet dialog update.
+- Kalau `RELEASE_NOTES.txt` gak diganti (sama persis dengan rilis sebelumnya), workflow gak nampilin catatan lama:
+  diganti "Alamat situs dan sumber channel TV diperbarui." (kalau RulvixConfig.kt berubah) atau "Perbaikan dan
+  peningkatan kecil.".
+
 ## Versi (otomatis)
 - Jangan edit `versionCode` / `versionName` manual. GitHub Actions yang naikin tiap build
   (`<BASE_VERSION>.<nomor build>`) lalu bikin rilis di tab Releases.
@@ -32,14 +41,20 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
   (task Gradle `generateRatings`). Gagal atau offline = dilewat, build tetap jalan.
 
 ## Live TV
+- Tiap channel punya daftar sumber (`LiveChannel.sources`): stream langsung dari playlist (resolusi tertinggi dulu,
+  maksimal 5), lalu halaman situs web dari `RulvixConfig.WEB_CHANNELS`. Pemutar (`startLiveSource`) nyoba berurutan:
+  stream yang gak mulai dalam 15 detik atau error langsung pindah ke sumber berikutnya, halaman web yang gak ngasih
+  stream dalam 20 detik juga. Sumber web terakhir yang gagal nampilin halamannya cuma videonya.
 - Channel TV: baris "Live TV Channels" di atas halaman TV Show (`ui/tvshows/TvShowsScreen.kt`), "See all" buka halaman
   daftar channel (`ui/live/navigation/LiveDestination.kt`). Kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
-  (alamat di `LiveRepository.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
+  (alamat di `RulvixConfig.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
 - Diputar native lewat Media3 (`LivePlayerActivity`, UI live tanpa durasi). Channel yang gak ada stream gratisnya
   (MNCTV dll) lewat situs web di `LiveWebActivity`: halaman dimuat tersembunyi dengan ad blocker, alamat .m3u8 yang
   diminta halaman ditangkap lalu diputar di pemutar native yang sama (video doang). Kalau gak ketemu 25 detik, mode
   cadangan: halaman tampil cuma videonya. Terpisah dari player film.
-- Sumber playlist dan daftar channel web ada di `LiveRepository.kt`. Cuma channel ber-logo yang tampil.
+- Sumber playlist dan daftar channel web ada di `RulvixConfig.kt`. Channel playlist tanpa logo gak tampil (kecuali punya sumber web).
+- Cuma stream https yang dipakai (`usesCleartextTraffic=false`). Banyak stream Indonesia yang masih http, itu sebabnya
+  sebagian channel cuma jalan lewat sumber web.
 - Stream milik pihak ketiga: bisa mati atau diblok kapan aja. Bukan tanggung jawab app.
 
 ## Settings

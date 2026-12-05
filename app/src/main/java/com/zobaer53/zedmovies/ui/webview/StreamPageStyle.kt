@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.webview
 
+import com.zobaer53.zedmovies.RulvixConfig
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
@@ -7,7 +8,8 @@ import org.json.JSONObject
 /** Allowed origin rules for WebMessageListener and DocumentStartScript. */
 val STREAM_ALLOWED_ORIGIN_RULES = setOf(
     STREAM_BASE_URL,
-    "https://*.framextv.cc",
+    "https://*.${RulvixConfig.MOVIE_DOMAIN}",
+    // Domain cadangan, biar kalau situs pindah TLD tetap dikenali.
     "https://framextv.com",
     "https://*.framextv.com",
     "https://framextv.xyz",

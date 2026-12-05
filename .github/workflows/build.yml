@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Ambil kode
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # perlu riwayat buat ngecek file mana yang berubah (catatan rilis)
 
       - name: Cek secret
         env:
@@ -106,15 +108,41 @@ jobs:
       - name: Rilis di GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           VER="${BASE_VERSION}.${{ github.run_number }}"
+          NOTES="$RUNNER_TEMP/notes.txt"
+
+          # Catatan rilis: baris kosong dibuang, maksimal 12 baris.
           if [ -f RELEASE_NOTES.txt ]; then
-            head -n 12 RELEASE_NOTES.txt > "$RUNNER_TEMP/notes.txt"
-          else
-            echo "Perbaikan dan peningkatan." > "$RUNNER_TEMP/notes.txt"
+            grep -v '^[[:space:]]*$' RELEASE_NOTES.txt | head -n 12 > "$NOTES" || true
           fi
+          [ -s "$NOTES" ] || echo "Perbaikan dan peningkatan." > "$NOTES"
+
+          # Ada perubahan di RulvixConfig.kt (alamat situs / sumber channel TV) di push ini?
+          BEFORE="$BEFORE_SHA"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            BEFORE="HEAD~1"
+          fi
+          CONFIG_CHANGED=no
+          if git diff --name-only "$BEFORE" HEAD -- 2>/dev/null | grep -q 'zedmovies/RulvixConfig.kt'; then
+            CONFIG_CHANGED=yes
+          fi
+
+          # Catatan sama persis dengan rilis sebelumnya = lupa diganti. Jangan nampilin yang basi:
+          # ganti dengan kalimat yang jujur soal apa yang berubah.
+          PREV=$(gh release view --repo "$RELEASES_REPO" --json body -q .body 2>/dev/null | grep -v '^[[:space:]]*$' || true)
+          if [ -n "$PREV" ] && [ "$PREV" = "$(cat "$NOTES")" ]; then
+            if [ "$CONFIG_CHANGED" = yes ]; then
+              echo "Alamat situs dan sumber channel TV diperbarui." > "$NOTES"
+            else
+              echo "Perbaikan dan peningkatan kecil." > "$NOTES"
+            fi
+          fi
+
           gh release create "v${VER}" Rulvix.apk \
             --repo "$RELEASES_REPO" \
             --target "${{ github.sha }}" \
             --title "Rulvix ${VER}" \
-            --notes-file "$RUNNER_TEMP/notes.txt"
+            --notes-file "$NOTES"
