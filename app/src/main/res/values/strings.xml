@@ -27,6 +27,13 @@
     <string name="no_overview">No overview</string>
     <string name="no_release_date">No release date</string>
     <string name="wishlist">Wish list</string>
+    <string name="live_tv">Live TV</string>
+    <string name="live_search_hint">Cari channel</string>
+    <string name="live_all">Semua</string>
+    <string name="live_empty">Channel nggak ditemukan</string>
+    <string name="live_error">Daftar channel gagal dimuat. Cek internet lo, terus coba lagi.</string>
+    <string name="live_badge">LIVE</string>
+    <string name="live_play_error">Channel ini lagi nggak bisa diputar. Mungkin lagi mati atau diblok di wilayah lo.</string>
     <string name="action">action</string>
     <string name="adventure">adventure</string>
     <string name="action_adventure">action adventure</string>

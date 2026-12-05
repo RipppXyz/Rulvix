@@ -29,6 +29,12 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - `app/src/main/assets/ratings.json` dibikin `scripts/build_ratings.py` sebelum APK dibuat
   (task Gradle `generateRatings`). Gagal atau offline = dilewat, build tetap jalan.
 
+## Live TV
+- Tab "Live TV" di menu bawah (`ui/live/`). Daftar channel diambil dari playlist M3U publik
+  (alamat di `LiveRepository.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
+- Diputar native lewat Media3 (`LivePlayerActivity`), bukan WebView. Ini terpisah dari player film/serial.
+- Stream milik pihak ketiga: bisa mati atau diblok kapan aja. Bukan tanggung jawab app.
+
 ## Gaya
 - README dan dokumentasi: ringkas, bahasa biasa, gak usah berlebihan.
 - Folder `ReuStream-main/` kalau ada di dalam repo itu salinan lama, abaikan atau hapus.
