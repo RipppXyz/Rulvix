@@ -7,6 +7,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,7 +37,12 @@ class LiveRepository @Inject constructor(
     suspend fun channels(forceRefresh: Boolean = false): Result<List<LiveChannel>> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val texts = PlaylistUrls.mapIndexedNotNull { index, url -> loadSource(index, url, forceRefresh) }
+                // Semua sumber diunduh barengan, yang gagal dilewat.
+                val texts = coroutineScope {
+                    PlaylistUrls.mapIndexed { index, url ->
+                        async { loadSource(index, url, forceRefresh) }
+                    }.awaitAll().filterNotNull()
+                }
                 if (texts.isEmpty()) error("Semua sumber gagal")
                 merge(texts.flatMap { M3uParser.parse(it) })
             }
@@ -78,14 +86,31 @@ class LiveRepository @Inject constructor(
                 isWeb = true
             )
         }
-        return (streams + web).sortedBy { it.name.lowercase() }
+        return (streams + web).sortedWith(compareBy<LiveChannel> { popularRank(it.key) }.thenBy { it.name.lowercase() })
+    }
+
+    /** Channel populer tampil duluan, sesuai urutan awalan ini (sisanya urut abjad). */
+    private fun popularRank(key: String): Int {
+        val index = PopularPrefixes.indexOfFirst { key.startsWith(it) }
+        return if (index >= 0) index else PopularPrefixes.size
     }
 
     private companion object {
         /** Sumber playlist. Mau nambah atau ganti sumber? Edit daftar ini aja. */
         val PlaylistUrls = listOf(
             "https://iptv-org.github.io/iptv/countries/id.m3u",
-            "https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u"
+            "https://iptv-org.github.io/iptv/languages/ind.m3u",
+            "https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u",
+            "https://raw.githubusercontent.com/riotryulianto/iptv-playlists/main/playlist.m3u",
+            "https://raw.githubusercontent.com/frostfire1/IPTV-INDONESIA/main/Channel_indo.m3u",
+            "https://raw.githubusercontent.com/syukriadi/iptv/master/indonesia.m3u",
+            "https://raw.githubusercontent.com/yosefadi/iptv_playlist/master/iptv.m3u"
+        )
+
+        val PopularPrefixes = listOf(
+            "rcti", "mnctv", "gtv", "sctv", "indosiar", "antv", "transtv", "trans7", "tvone",
+            "metrotv", "kompastv", "rtv", "net", "inews", "tvri", "moji", "btv", "jaktv",
+            "garuda", "soccer", "sport", "idx", "cnn", "bein"
         )
 
         const val WebGroup = "Via situs web"

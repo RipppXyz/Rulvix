@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -123,6 +124,8 @@ class LivePlayerActivity : ComponentActivity() {
         }
         val headers = HashMap<String, String>()
         intent.getStringExtra(ExtraReferrer)?.let { headers["Referer"] = it }
+        intent.getStringExtra(ExtraOrigin)?.let { headers["Origin"] = it }
+        intent.getStringExtra(ExtraCookie)?.let { headers["Cookie"] = it }
         val dataSource = DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(15_000)
@@ -151,7 +154,12 @@ class LivePlayerActivity : ComponentActivity() {
             .setForceHighestSupportedBitrate(true)
             .build()
         playerView.player = exo
-        exo.setMediaItem(MediaItem.fromUri(url))
+        // Alamat tanpa ekstensi hampir selalu HLS; tandain biar ExoPlayer gak bingung.
+        val lastSegment = url.substringBefore('?').substringAfterLast('/')
+        val item = MediaItem.Builder().setUri(url)
+            .apply { if (!lastSegment.contains('.')) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            .build()
+        exo.setMediaItem(item)
         exo.prepare()
         player = exo
     }
@@ -173,6 +181,8 @@ class LivePlayerActivity : ComponentActivity() {
         const val ExtraUrl = "live_url"
         const val ExtraReferrer = "live_referrer"
         const val ExtraUserAgent = "live_user_agent"
+        const val ExtraOrigin = "live_origin"
+        const val ExtraCookie = "live_cookie"
     }
 }
 

@@ -36,12 +36,24 @@ internal object M3uParser {
                 line.isEmpty() || line.startsWith("#") -> Unit
                 else -> {
                     val title = rawName
-                    if (!title.isNullOrBlank() && line.startsWith("https://")) {
+                    // Format Kodi: alamat|User-Agent=...&Referer=...
+                    val streamUrl = line.substringBefore('|').trim()
+                    for (pair in line.substringAfter('|', "").split('&')) {
+                        val name = pair.substringBefore('=').trim().lowercase()
+                        val value = pair.substringAfter('=', "").trim()
+                        if (value.isEmpty()) continue
+                        if (name == "referer" || name == "referrer") referrer = value
+                        if (name == "user-agent") userAgent = value
+                    }
+                    // DASH/DRM (.mpd) gak bisa diputar di sini, dilewat.
+                    if (!title.isNullOrBlank() && streamUrl.startsWith("https://") &&
+                        !streamUrl.substringBefore('?').lowercase().endsWith(".mpd")
+                    ) {
                         val clean = title.replace(bracketRegex, "").trim().ifBlank { title }
                         result.add(
                             LiveChannel(
                                 name = clean,
-                                url = line,
+                                url = streamUrl,
                                 logo = logo,
                                 group = group.ifBlank { "Lainnya" },
                                 referrer = referrer,

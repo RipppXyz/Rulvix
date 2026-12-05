@@ -19,6 +19,8 @@ import com.zobaer53.zedmovies.ui.details.navigation.DetailsDestination
 import com.zobaer53.zedmovies.ui.details.navigation.detailsGraph
 import com.zobaer53.zedmovies.ui.home.navigation.homeGraph
 import com.zobaer53.zedmovies.ui.list.navigation.ListDestination
+import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
+import com.zobaer53.zedmovies.ui.live.navigation.liveGraph
 import com.zobaer53.zedmovies.ui.list.navigation.listGraph
 import com.zobaer53.zedmovies.ui.movies.navigation.moviesGraph
 import com.zobaer53.zedmovies.ui.notifications.navigation.NotificationsDestination
@@ -135,10 +137,12 @@ fun ZedMoviesNavHost(
                     ListDestination.createNavigationRoute(it, ListDestination.KindTv)
                 )
             },
+            onSeeAllChannelsClick = { onNavigateToDestination(LiveDestination, LiveDestination.route) },
             onTvShowClick = { openDetails(com.zobaer53.zedmovies.data.model.MediaType.Details.TvShow(it)) },
             onSearchClick = openSearch,
             onBellClick = openNotifications
         )
+        liveGraph(onBackButtonClick = onBackClick)
         searchGraph(
             onBackButtonClick = onBackClick,
             onNavigateToListDestination = {

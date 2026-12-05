@@ -30,8 +30,6 @@
     <string name="wishlist">Wish list</string>
     <string name="settings">Settings</string>
     <string name="live_tv_channels">Live TV Channels</string>
-    <string name="chip_tv_channels">TV Channels</string>
-    <string name="chip_tv_shows">TV Shows</string>
     <string name="live_search_hint">Cari channel</string>
     <string name="live_all">Semua</string>
     <string name="live_empty">Channel nggak ditemukan</string>

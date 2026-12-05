@@ -32,10 +32,13 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
   (task Gradle `generateRatings`). Gagal atau offline = dilewat, build tetap jalan.
 
 ## Live TV
-- Channel TV ada di halaman TV Show (`ui/tvshows/TvShowsScreen.kt`, chip All / TV Channels / TV Shows), kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
+- Channel TV: baris "Live TV Channels" di atas halaman TV Show (`ui/tvshows/TvShowsScreen.kt`), "See all" buka halaman
+  daftar channel (`ui/live/navigation/LiveDestination.kt`). Kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
   (alamat di `LiveRepository.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
 - Diputar native lewat Media3 (`LivePlayerActivity`, UI live tanpa durasi). Channel yang gak ada stream gratisnya
-  (MNCTV dll) lewat situs web di `LiveWebActivity` (ad blocker yang sama + blok pindah situs). Terpisah dari player film.
+  (MNCTV dll) lewat situs web di `LiveWebActivity`: halaman dimuat tersembunyi dengan ad blocker, alamat .m3u8 yang
+  diminta halaman ditangkap lalu diputar di pemutar native yang sama (video doang). Kalau gak ketemu 25 detik, mode
+  cadangan: halaman tampil cuma videonya. Terpisah dari player film.
 - Sumber playlist dan daftar channel web ada di `LiveRepository.kt`. Cuma channel ber-logo yang tampil.
 - Stream milik pihak ketiga: bisa mati atau diblok kapan aja. Bukan tanggung jawab app.
 
