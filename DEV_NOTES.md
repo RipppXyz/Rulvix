@@ -1,0 +1,34 @@
+# Catatan pengembangan
+
+Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
+
+## Proyek
+- Rulvix: app Android (Kotlin, Jetpack Compose, Hilt, Room, Retrofit), fork dari NoFlix (Apache 2.0).
+- Jangan hapus `LICENSE.txt` dan `NOTICE`. Itu kewajiban lisensi.
+- Data judul dan aktor dari TMDB. Video diputar situs pihak ketiga di dalam WebView
+  (`app/src/main/java/com/zobaer53/zedmovies/ui/webview/`). Menu pilih server di pojok kanan atas
+  player itu milik situs dan sengaja tidak diubah.
+
+## Versi (otomatis)
+- Jangan edit `versionCode` / `versionName` manual. GitHub Actions yang naikin tiap build
+  (`<BASE_VERSION>.<nomor build>`) lalu bikin rilis di tab Releases.
+- Ganti awalan versi lewat `BASE_VERSION` di `.github/workflows/build.yml`.
+- Tiap perubahan yang kerasa buat user, update `RELEASE_NOTES.txt` (1-3 baris, bahasa awam).
+  Isinya tampil di Releases dan di dialog update. Jangan tulis rahasia atau token.
+
+## Update di dalam app (`.../update/`)
+- Cek rilis GitHub pas app dibuka atau balik ke layar, maksimal 2 jam sekali, dan diam jam 22.00-03.00
+  waktu HP (gak ngecek, gak munculin dialog). Tombol "Nanti" = diingetin 5 jam lagi.
+- Jangan nambah polling, service, WorkManager, atau loop di background (boros batre).
+- Semua error ditelen, jangan sampe bikin crash. Nama file APK `Rulvix.apk` dan authority
+  `${applicationId}.updates` jangan diubah tanpa ngubah `build.yml` dan manifest sekaligus.
+- Update cuma bisa nimpa kalau APK ditandatangani kunci yang sama. Kunci ada di GitHub Secrets.
+  Jangan commit keystore atau `local.properties`.
+
+## Label umur
+- `app/src/main/assets/ratings.json` dibikin `scripts/build_ratings.py` sebelum APK dibuat
+  (task Gradle `generateRatings`). Gagal atau offline = dilewat, build tetap jalan.
+
+## Gaya
+- README dan dokumentasi: ringkas, bahasa biasa, gak usah berlebihan.
+- Folder `ReuStream-main/` kalau ada di dalam repo itu salinan lama, abaikan atau hapus.

@@ -1,0 +1,17 @@
+# Gradle / Android
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Hasil build & kunci (jangan pernah di-commit)
+*.apk
+*.aab
+*.jks
+*.keystore
+*.log

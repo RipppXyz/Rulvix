@@ -1,0 +1,26 @@
+package com.zobaer53.zedmovies.ui.tvshows.navigation
+
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.zobaer53.zedmovies.data.model.MediaType
+import com.zobaer53.zedmovies.navigation.zedMoviesNavigationDestination
+import com.zobaer53.zedmovies.ui.tvshows.TvShowsRoute
+
+object TvShowsDestination : zedMoviesNavigationDestination {
+    override val route = "tv_shows_route"
+    override val destination = "tv_shows_destination"
+}
+
+fun NavGraphBuilder.tvShowsGraph(
+    onSeeAllClick: (MediaType.Common) -> Unit,
+    onTvShowClick: (Int) -> Unit,
+    onSearchClick: () -> Unit,
+    onBellClick: () -> Unit
+) = composable(route = TvShowsDestination.route) {
+    TvShowsRoute(
+        onSeeAllClick = onSeeAllClick,
+        onTvShowClick = onTvShowClick,
+        onSearchClick = onSearchClick,
+        onBellClick = onBellClick
+    )
+}

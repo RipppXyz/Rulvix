@@ -1,0 +1,119 @@
+# Bikin APK Rulvix otomatis tiap ada push ke main/master (atau klik "Run workflow" manual),
+# terus langsung dirilis di tab Releases repo ini, dan app yang sudah terpasang dapet notif update.
+#
+# Versi naik sendiri tiap build: <BASE_VERSION>.<nomor build>. Gak perlu edit apa-apa.
+#
+# Secret yang dibutuhkan (Settings -> Secrets and variables -> Actions):
+#   API_KEY                  = API key TMDB
+#   RELEASE_KEYSTORE_BASE64  = isi keystore (base64), kunci tetap biar update bisa nimpa
+#   RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+# Rilis memakai GITHUB_TOKEN bawaan, jadi gak butuh token tambahan.
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Rilis ke repo ini sendiri. Fork otomatis merilis ke repo fork-nya.
+  RELEASES_REPO: ${{ github.repository }}
+  # Awalan versi. Hasilnya 2.0.<nomor build>. Mau 3.0.x? ganti jadi "3.0"
+  BASE_VERSION: "2.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Cek secret
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          if [ -z "$API_KEY" ]; then
+            echo "::error::Secret API_KEY belum diisi (API key TMDB)."; exit 1
+          fi
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::Secret RELEASE_KEYSTORE_BASE64 belum diisi. Tanpa kunci tetap, update lewat app bakal ditolak Android."; exit 1
+          fi
+
+      - name: Pasang Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Siapin Gradle (cache biar build berikutnya ngebut)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Pasang Android SDK, NDK, CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "build-tools;36.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
+      - name: Bikin local.properties (API key + kunci tanda tangan)
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "API_KEY=$API_KEY"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
+          } > local.properties
+
+      - name: Build APK release
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease \
+            -PappVersionCode=${{ github.run_number }} \
+            -PappVersionName=${BASE_VERSION}.${{ github.run_number }} \
+            -PupdateRepo=${RELEASES_REPO} \
+            --stacktrace
+
+      - name: Cek APK udah ditandatangani
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk"
+          cp "$apk" Rulvix.apk
+
+      - name: Upload APK (arsip di Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rulvix-apk
+          path: Rulvix.apk
+          if-no-files-found: error
+
+      - name: Rilis di GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="${BASE_VERSION}.${{ github.run_number }}"
+          if [ -f RELEASE_NOTES.txt ]; then
+            head -c 500 RELEASE_NOTES.txt > "$RUNNER_TEMP/notes.txt"
+          else
+            echo "Perbaikan dan peningkatan." > "$RUNNER_TEMP/notes.txt"
+          fi
+          gh release create "v${VER}" Rulvix.apk \
+            --repo "$RELEASES_REPO" \
+            --target "${{ github.sha }}" \
+            --title "Rulvix ${VER}" \
+            --notes-file "$RUNNER_TEMP/notes.txt"
