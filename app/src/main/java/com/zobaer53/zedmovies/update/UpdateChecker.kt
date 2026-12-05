@@ -124,7 +124,11 @@ object UpdateChecker {
                 }
             }
             if (url.isNullOrBlank() || !url.startsWith("https://")) return@withContext null
-            UpdateInfo(code, tag.removePrefix("v"), url, json.optString("body").trim().take(800), size)
+            // Catatan rilis: maksimal 12 poin, dipotong per baris (bukan di tengah kalimat).
+            val notes = json.optString("body").lines()
+                .map { it.trim() }.filter { it.isNotEmpty() }
+                .take(12).joinToString("\n")
+            UpdateInfo(code, tag.removePrefix("v"), url, notes, size)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

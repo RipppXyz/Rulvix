@@ -1,6 +1,9 @@
 package com.zobaer53.zedmovies.ui.webview
 
-const val STREAM_BASE_URL = "https://framextv.cc"
+import com.zobaer53.zedmovies.RulvixConfig
+
+/** Alamat situs film. Diatur di [RulvixConfig.MOVIE_DOMAIN], jangan diubah di sini. */
+const val STREAM_BASE_URL = RulvixConfig.MOVIE_BASE_URL
 
 /** A TV episode on the stream site, at `/embed/<tmdbId>/<season>/<episode>` or `/watch/<tmdbId>/<season>/<episode>`. */
 data class StreamEpisode(
@@ -91,7 +94,7 @@ fun isStreamWatchUrl(url: String?): Boolean {
     return path.startsWith("/watch/") || path.startsWith("/embed/") || path == "/embed"
 }
 
-// Matches framextv domains (e.g. framextv.cc, framextv.xyz, www.framextv.cc) regardless of TLD.
+// Matches framextv domains (e.g. framextv.fun, framextv.xyz, www.framextv.fun) regardless of TLD.
 private val StreamHostRegex = Regex("""^(?:[a-zA-Z0-9-]+\.)*framextv(?:\.[a-zA-Z0-9-]+)?$""", RegexOption.IGNORE_CASE)
 
 fun isStreamHost(host: String?): Boolean =

@@ -1,8 +1,6 @@
-Halaman TV Show: chip dihapus. Baris Live TV Channels tetap di atas, dan See all-nya sekarang buka halaman daftar channel sendiri kayak See all film.
-Channel lewat situs web (MNCTV, RCTI, GTV, iNews) sekarang videonya doang di pemutar yang sama kayak channel lain, tanpa halaman situs dan tanpa iklan.
-Channel TV jauh lebih banyak dari beberapa sumber gratisan (termasuk RTV dan channel olahraga), yang populer tampil duluan.
-Live TV: tampilannya beneran siaran langsung (tanpa durasi dan tanpa mundur-maju), selalu coba kualitas tertinggi yang ada.
-Tab baru Settings: info versi, HP, developer, link repo GitHub, dan tombol Cek update manual.
-Menu bawah jadi Home, Movies, TV Show, Wish list, Settings, dengan garis merah di tab yang aktif.
-Tampilan notifikasi update dirapihin biar sama kayak desain app, dan isinya sekarang cuma yang baru di versi ini.
-Film yang belum rilis: tombol Play baru kebuka 2 hari setelah tanggal rilis.
+Channel TV sekarang punya beberapa sumber: kalau satu mati, pemutar otomatis pindah ke sumber cadangan (stream lain, lalu situs web dengan ad blocker).
+Channel populer (RCTI, SCTV, Indosiar, ANTV, MNCTV, GTV, Trans TV, Trans7, tvOne, Metro TV, Kompas TV, dll) ditambah sumber situs web cadangan.
+Sumber playlist channel TV ditambah, dan channel yang sama dari banyak playlist digabung jadi satu.
+Pemutar channel lebih tahan: redirect http-https, user-agent browser, dan sambung ulang otomatis kalau sinyal putus.
+Alamat situs film pindah ke framextv.fun.
+Catatan update dirapihin: maksimal 12 poin, dan gak nampilin catatan lama kalau rilis ini gak ngisi yang baru.

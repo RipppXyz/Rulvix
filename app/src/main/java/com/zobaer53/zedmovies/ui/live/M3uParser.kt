@@ -10,7 +10,8 @@ internal object M3uParser {
     private val qualityRegex = Regex("""\((\d{3,4})p\)""")
     private val bracketRegex = Regex("""\s*[\(\[][^\)\]]*[\)\]]""")
 
-    fun parse(text: String): List<LiveChannel> {
+    /** [groupContains]: kalau diisi, cuma channel yang grupnya mengandung teks itu yang diambil. */
+    fun parse(text: String, groupContains: String? = null): List<LiveChannel> {
         val result = ArrayList<LiveChannel>()
         var rawName: String? = null
         var logo: String? = null
@@ -45,20 +46,26 @@ internal object M3uParser {
                         if (name == "referer" || name == "referrer") referrer = value
                         if (name == "user-agent") userAgent = value
                     }
-                    // DASH/DRM (.mpd) gak bisa diputar di sini, dilewat.
-                    if (!title.isNullOrBlank() && streamUrl.startsWith("https://") &&
-                        !streamUrl.substringBefore('?').lowercase().endsWith(".mpd")
+                    // DASH/DRM (.mpd) dan link YouTube gak bisa diputar di pemutar native, dilewat.
+                    val path = streamUrl.substringBefore('?').lowercase()
+                    val groupOk = groupContains == null || group.contains(groupContains, ignoreCase = true)
+                    if (!title.isNullOrBlank() && streamUrl.startsWith("https://") && groupOk &&
+                        !path.endsWith(".mpd") && !isYoutube(streamUrl)
                     ) {
                         val clean = title.replace(bracketRegex, "").trim().ifBlank { title }
                         result.add(
                             LiveChannel(
                                 name = clean,
-                                url = streamUrl,
                                 logo = logo,
                                 group = group.ifBlank { "Lainnya" },
-                                referrer = referrer,
-                                userAgent = userAgent,
-                                quality = qualityRegex.find(title)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                                sources = listOf(
+                                    LiveSource(
+                                        url = streamUrl,
+                                        referrer = referrer,
+                                        userAgent = userAgent,
+                                        quality = qualityRegex.find(title)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                                    )
+                                )
                             )
                         )
                     }
@@ -71,5 +78,10 @@ internal object M3uParser {
             }
         }
         return result
+    }
+
+    private fun isYoutube(url: String): Boolean {
+        val host = url.substringAfter("://").substringBefore('/').substringBefore(':').lowercase()
+        return host == "youtu.be" || host == "youtube.com" || host.endsWith(".youtube.com")
     }
 }
