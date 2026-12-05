@@ -27,6 +27,7 @@ Rulvix adalah fork dari [NoFlix](https://github.com/zobaer53/NoFlix) karya zobae
 - Halaman Movies dan TV Show dengan filter genre, kartu 2 kolom, dan label umur (SU, 13+, 16+, 17+, 18+).
 - Halaman aktor: biodata, film dan serial yang pernah dimainkan, dikelompokkan per tahun.
 - Wishlist, lewat tab bawah atau menu titik tiga di kartu.
+- Live TV: tab buat nonton channel TV langsung dari playlist publik, bisa dicari dan difilter kategori.
 - Serial TV langsung ke daftar episode, dan lanjut dari menit terakhir kalau pemutar sempat crash.
 - Mini player (picture-in-picture) lewat tombol panah di kiri atas player.
 - Spinner loading pas video lagi buffering.

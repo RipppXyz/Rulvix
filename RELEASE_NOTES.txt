@@ -7,3 +7,4 @@ Perbaikan crash di daftar film saat membuka halaman lihat semua.
 Sinopsis yang kosong sekarang terisi (pakai versi Inggris), rating tampil di poster, dan pemeran bisa dipencet buat lihat profil dan film yang pernah dimainkan.
 Beranda punya banner geser: 5 judul paling ramai ditonton hari ini, ada tombol Play dan tambah ke wishlist.
 Judul yang belum rilis di banner sekarang terkunci. Cek update tiap 2 jam, diam jam 22.00-03.00.
+Fitur baru: tab Live TV buat nonton channel TV langsung, bisa dicari dan difilter per kategori.

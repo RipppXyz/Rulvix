@@ -36,6 +36,12 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustPan"/>
         <activity
+            android:name=".ui.live.LivePlayerActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.NoActionbar.FullScreen.zedMovies"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard" />
+        <activity
             android:name=".ui.trailer.TrailerActivity"
             android:exported="false"
             android:theme="@style/Theme.zedMovies.Trailer"
