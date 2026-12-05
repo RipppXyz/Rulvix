@@ -36,17 +36,17 @@ import java.util.concurrent.TimeUnit
  * Channel TV dari situs web (misalnya MNCTV). Halaman situs dimuat di belakang layar dengan ad
  * blocker, lalu alamat stream video (.m3u8) yang diminta halaman itu ditangkap dan diputar di
  * pemutar native ([LivePlayerActivity]). Hasilnya video doang: tanpa halaman situs, tanpa iklan
- * halaman, dengan kontrol di bawah, sama kayak channel playlist.
+ * halaman, sama kayak channel playlist.
  *
- * Kalau stream gak ketemu dalam [RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS] detik, halaman ditampilin sebagai cadangan dengan
- * cuma elemen video-nya (sisanya disembunyiin) dan tombol play/mute di bawah.
+ * Kalau stream gak ketemu dalam [RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS] detik, lanjut ke sumber
+ * berikutnya; kalau ini yang terakhir, halaman ditampilin dengan cuma elemen video-nya
+ * (sisanya disembunyiin).
  */
 class LiveWebActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: FrameLayout
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
-    private lateinit var controls: LinearLayout
     private var webView: WebView? = null
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -93,10 +93,13 @@ class LiveWebActivity : ComponentActivity() {
             mediaPlaybackRequiresUserGesture = false
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
+            // Gambar gak dibutuhin buat nangkep stream: diblok biar halaman cepat kelar. Dibuka lagi di mode cadangan.
+            blockNetworkImage = true
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         web.webViewClient = LiveWebClient(
             allowedBases = allowedBases(url),
+            accept = { address -> !urlBelongsToOther(channelName, address) },
             onStream = ::onStreamFound,
             onPageDone = ::onPageDone,
             onPageFailed = ::onPageFailed,
@@ -119,7 +122,7 @@ class LiveWebActivity : ComponentActivity() {
         web.visibility = View.INVISIBLE
         root.addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
-        // Layar tunggu.
+        // Layar tunggu: hitam + spinner + badge LIVE, sama persis dengan pemutar channel.
         val waiting = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -127,29 +130,29 @@ class LiveWebActivity : ComponentActivity() {
         }
         progress = ProgressBar(this).apply { isIndeterminate = true }
         status = TextView(this).apply {
-            text = "Nyiapin siaran $channelName..."
+            text = "Nyambungin siaran..."
             setTextColor(Color.WHITE)
-            textSize = 14f
+            textSize = 13f
             gravity = Gravity.CENTER
-            setPadding(48, 32, 48, 0)
+            setPadding(48, 24, 48, 0)
         }
         waiting.addView(progress, LinearLayout.LayoutParams(96, 96))
         waiting.addView(status)
         waiting.tag = "waiting"
         root.addView(waiting, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-
-        // Kontrol cadangan di bawah (cuma muncul kalau pakai mode cadangan).
-        controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            visibility = View.GONE
-            setBackgroundColor(Color.parseColor("#99000000"))
-            addView(controlButton("⏯  Play / Jeda") { runVideoJs("var v=document.querySelector('video');if(v){v.paused?v.play():v.pause();}") })
-            addView(controlButton("🔊  Suara") { runVideoJs("var v=document.querySelector('video');if(v){v.muted=!v.muted;}") })
+        val liveBadge = TextView(this).apply {
+            text = "\u25CF LIVE   $channelName"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(28, 12, 28, 12)
+            background = GradientDrawable().apply {
+                cornerRadius = 60f
+                setColor(Color.parseColor("#CC1A1A"))
+            }
         }
-        root.addView(controls, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
-        ))
+        root.addView(liveBadge, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START
+        ).apply { setMargins(48, 40, 0, 0) })
 
         val close = TextView(this).apply {
             text = "✕"
@@ -176,15 +179,6 @@ class LiveWebActivity : ComponentActivity() {
         web.loadUrl(url)
     }
 
-    private fun controlButton(label: String, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        setTextColor(Color.WHITE)
-        textSize = 15f
-        gravity = Gravity.CENTER
-        setPadding(40, 28, 40, 28)
-        setOnClickListener { onClick() }
-    }
-
     private fun runVideoJs(script: String) {
         webView?.evaluateJavascript("(function(){$script})()", null)
     }
@@ -205,6 +199,9 @@ class LiveWebActivity : ComponentActivity() {
                 headers["User-Agent"] ?: headers["user-agent"] ?: web?.settings?.userAgentString
             )
             putExtra(LivePlayerActivity.ExtraCookie, CookieManager.getInstance().getCookie(streamUrl))
+            putExtra(LivePlayerActivity.ExtraSniffed, true)
+            // Kalau main, yang diingat halaman webnya (alamat stream sering ganti-ganti).
+            putExtra(LivePlayerActivity.ExtraRemember, pageUrl)
             // Kalau stream yang ketangkep ini mati, pemutar lanjut ke sumber setelah halaman ini.
             putExtra(LivePlayerActivity.ExtraSources, sources.toJsonString())
             putExtra(LivePlayerActivity.ExtraIndex, sourceIndex)
@@ -254,7 +251,7 @@ class LiveWebActivity : ComponentActivity() {
         fallbackShown = true
         root.findViewWithTag<View>("waiting")?.visibility = View.GONE
         webView?.visibility = View.VISIBLE
-        controls.visibility = View.VISIBLE
+        webView?.settings?.blockNetworkImage = false
         webView?.evaluateJavascript(VideoOnlyScript, null)
     }
 
@@ -306,6 +303,7 @@ class LiveWebActivity : ComponentActivity() {
 
     private class LiveWebClient(
         private val allowedBases: Set<String>,
+        private val accept: (String) -> Boolean,
         private val onStream: (String, Map<String, String>) -> Unit,
         private val onPageDone: () -> Unit,
         private val onPageFailed: () -> Unit,
@@ -324,7 +322,7 @@ class LiveWebActivity : ComponentActivity() {
             // Stream video (playlist HLS) yang lolos dari filter iklan: itu yang kita cari.
             if (!result.shouldBlock && !request.isForMainFrame) {
                 val address = request.url.toString()
-                if (request.url.path.orEmpty().lowercase().endsWith(".m3u8") && !looksLikeAd(address)) {
+                if (request.url.path.orEmpty().lowercase().endsWith(".m3u8") && !looksLikeAd(address) && accept(address)) {
                     val headers = HashMap(request.requestHeaders)
                     main.post { onStream(address, headers) }
                 }
