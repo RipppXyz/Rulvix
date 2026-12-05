@@ -32,6 +32,7 @@ object RulvixConfig {
         PlaylistSource("https://raw.githubusercontent.com/indroze/IPTV-Indonesia/main/playlist.m3u", groupContains = "🇮🇩"),
         PlaylistSource("https://raw.githubusercontent.com/mikahoy045/iptv-id/main/tv_indonesia.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/awaluwalakhiru/IPTV-INDONESIA/main/idwork.m3u"),
+        PlaylistSource("https://mgi24.github.io/tvdigital/idwork.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/dhasap/dhanytv/main/dhanytv.m3u", groupContains = "Indonesia"),
         PlaylistSource("https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/riotryulianto/iptv-playlists/main/playlist.m3u"),
@@ -58,7 +59,12 @@ object RulvixConfig {
         WebChannel("Trans7", "https://www.transtv.co.id/live/trans7"),
         WebChannel("tvOne", trans("tvone")),
         WebChannel("Metro TV", trans("metrotv")),
-        WebChannel("Kompas TV", trans("kompastv")),
+        // YouTube Live resmi Kompas TV (halamannya cuma player, jadi paling ringan dan tanpa iklan situs).
+        WebChannel(
+            "Kompas TV",
+            "https://www.youtube.com/embed/live_stream?channel=UC5BMIWZe9isJXLZZWPWvBlg&autoplay=1&mute=1&rel=0",
+            trans("kompastv")
+        ),
         WebChannel("RTV", trans("rtv")),
         WebChannel("TVRI", trans("tvri")),
         WebChannel("TVRI Sport", trans("tvrisport")),
@@ -84,11 +90,14 @@ object RulvixConfig {
     /** Berapa lama daftar channel disimpan di cache sebelum diunduh ulang (jam). */
     const val PLAYLIST_CACHE_HOURS = 6L
 
-    /** Stream langsung yang gak mulai main dalam waktu segini (detik) dianggap mati, lanjut ke sumber berikutnya. */
-    const val NATIVE_START_TIMEOUT_SECONDS = 15L
+    /** Semua stream langsung dicek barengan sebelum diputar; yang gak ngejawab dalam waktu segini (detik) dianggap mati. */
+    const val NATIVE_PROBE_TIMEOUT_SECONDS = 3L
+
+    /** Stream yang lolos cek tapi gak mulai main dalam waktu segini (detik), lanjut ke sumber berikutnya. */
+    const val NATIVE_START_TIMEOUT_SECONDS = 8L
 
     /** Halaman web yang gak ngasih stream dalam waktu segini (detik), lanjut ke sumber berikutnya. */
-    const val WEB_SNIFF_TIMEOUT_SECONDS = 20L
+    const val WEB_SNIFF_TIMEOUT_SECONDS = 12L
 
     // Jalan pintas biar daftar di atas rapi. Gak perlu diubah.
     private fun inews(slug: String) = "https://www.inews.id/streaming/$slug"

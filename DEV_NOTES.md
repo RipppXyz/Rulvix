@@ -42,9 +42,13 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 
 ## Live TV
 - Tiap channel punya daftar sumber (`LiveChannel.sources`): stream langsung dari playlist (resolusi tertinggi dulu,
-  maksimal 5), lalu halaman situs web dari `RulvixConfig.WEB_CHANNELS`. Pemutar (`startLiveSource`) nyoba berurutan:
-  stream yang gak mulai dalam 15 detik atau error langsung pindah ke sumber berikutnya, halaman web yang gak ngasih
-  stream dalam 20 detik juga. Sumber web terakhir yang gagal nampilin halamannya cuma videonya.
+  maksimal 5), lalu halaman situs web dari `RulvixConfig.WEB_CHANNELS`. `LivePlayerActivity` ngecek SEMUA stream
+  langsung barengan (cuma awal playlist, maksimal 3 detik, harus berisi `#EXTM3U`), terus memutar yang hidup dengan
+  urutan paling depan. Gak ada yang hidup atau mogok 8 detik: lanjut ke halaman web (`LiveWebActivity`, 12 detik
+  nangkep .m3u8). Sumber web terakhir yang gagal nampilin halamannya cuma videonya, tanpa tombol.
+- Sumber yang terakhir berhasil main diingat per channel (`LiveHistory`) dan dipindah ke depan pas buka berikutnya.
+- Stream yang alamatnya nyebut channel lain (`urlBelongsToOther`) ditolak, biar Indosiar gak muter Moji.
+- Pemutar dan layar tunggu web dua-duanya landscape (`sensorLandscape`), ada tombol X kanan atas buat keluar.
 - Channel TV: baris "Live TV Channels" di atas halaman TV Show (`ui/tvshows/TvShowsScreen.kt`), "See all" buka halaman
   daftar channel (`ui/live/navigation/LiveDestination.kt`). Kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
   (alamat di `RulvixConfig.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.

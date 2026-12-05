@@ -87,7 +87,9 @@ class LiveRepository @Inject constructor(
             if (logo == null && web == null) continue
 
             // Stream langsung: resolusi tertinggi dulu, alamat sama dibuang, maksimal MaxNative.
+            val name = web?.name ?: list.firstOrNull()?.name ?: continue
             val natives = list.flatMap { it.sources }
+                .filterNot { urlBelongsToOther(name, it.url) }
                 .distinctBy { it.url }
                 .sortedByDescending { it.quality }
                 .take(MaxNative)
@@ -98,7 +100,7 @@ class LiveRepository @Inject constructor(
             val best = list.maxByOrNull { c -> c.sources.maxOf { it.quality } }
             result.add(
                 LiveChannel(
-                    name = web?.name ?: best?.name ?: continue,
+                    name = name,
                     logo = logo,
                     group = best?.group ?: WebGroup,
                     sources = sources

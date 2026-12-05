@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.live
 
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -92,5 +93,41 @@ internal fun sourcesFromJson(text: String?): List<LiveSource> {
         }
     } catch (e: Exception) {
         emptyList()
+    }
+}
+
+/**
+ * Alamat stream yang jelas-jelas nyebut channel LAIN (misal channel "Indosiar" tapi alamatnya
+ * ada kata "moji") ditolak, biar gak nyasar ke channel yang salah.
+ */
+internal fun urlBelongsToOther(channelName: String, url: String): Boolean {
+    val own = channelKey(channelName)
+    return url.lowercase().split(Regex("[^a-z0-9]+")).any { token ->
+        token.length >= 3 && channelKey(token).let { it != own && it in KnownChannelKeys }
+    }
+}
+
+private val KnownChannelKeys = setOf(
+    "rcti", "sctv", "indosiar", "antv", "mnctv", "gtv", "transtv", "trans7", "tvone", "metrotv",
+    "kompastv", "moji", "mojitv", "inews", "rtv", "tvri", "btv", "jaktv", "mentaritv", "nusantaratv",
+    "garudatv", "daaitv", "cnn", "cnbc"
+)
+
+/** Ingat sumber terakhir yang BERHASIL main per channel, biar buka berikutnya langsung ke situ. */
+internal object LiveHistory {
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences("live_history", Context.MODE_PRIVATE)
+
+    fun remember(context: Context, channelName: String, url: String) {
+        runCatching { prefs(context).edit().putString(channelKey(channelName), url).apply() }
+    }
+
+    /** Sumber yang terakhir berhasil dipindah ke depan. */
+    fun prioritize(context: Context, channel: LiveChannel): List<LiveSource> {
+        val last = runCatching { prefs(context).getString(channel.key, null) }.getOrNull()
+            ?: return channel.sources
+        val i = channel.sources.indexOfFirst { it.url == last }
+        if (i <= 0) return channel.sources
+        return listOf(channel.sources[i]) + channel.sources.filterIndexed { j, _ -> j != i }
     }
 }

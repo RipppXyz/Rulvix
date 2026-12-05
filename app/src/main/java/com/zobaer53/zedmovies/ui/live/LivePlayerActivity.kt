@@ -4,20 +4,23 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
-import android.view.View
-import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -27,32 +30,58 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
-import java.util.concurrent.TimeUnit
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.RulvixConfig
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.Request
 
 /**
- * Pemutar channel TV: fullscreen, HLS native lewat Media3. Pemutar dilepas pas layar
- * ditutup, dan dijeda pas app ke background.
+ * Pemutar channel TV: fullscreen landscape, HLS native lewat Media3.
+ *
+ * Start cepat: semua stream langsung milik channel dicek BARENGAN (cuma minta awal playlistnya,
+ * maksimal [RulvixConfig.NATIVE_PROBE_TIMEOUT_SECONDS] detik), terus yang hidup dengan urutan
+ * paling depan yang diputar. Kalau gak ada yang hidup atau yang diputar mogok, lanjut ke sumber
+ * berikutnya (halaman web) tanpa ngulang yang udah ketahuan mati. Sumber yang berhasil diingat
+ * ([LiveHistory]) biar buka berikutnya langsung ke situ.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class LivePlayerActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
     private lateinit var errorView: TextView
+    private lateinit var loadingView: View
     private val handler = Handler(Looper.getMainLooper())
 
-    // Rantai sumber channel ini dan posisi sumber yang lagi diputar. Kalau gagal, lanjut ke berikutnya.
+    private var channelName = ""
     private var sources: List<LiveSource> = emptyList()
     private var sourceIndex = 0
+    private var begun = false
     private var hasPlayed = false
     private var retries = 0
-    private var switching = false
-    /** Sumber gagal pas app lagi di background (Android ngelarang buka layar dari sana): dilanjut pas balik. */
-    private var pendingNext = false
+
+    /** Nomor cek terbaru; hasil cek yang lebih lama diabaikan. */
+    private var probeId = 0
+
+    /** Sumber yang udah ketahuan mati di sesi ini, jangan dicoba lagi. */
+    private val dead = HashSet<Int>()
+
+    /** Mau lanjut ke sumber ini, tapi app lagi di background (Android ngelarang buka layar dari sana). */
+    private var pendingPlayFrom: Int? = null
+
+    private var rememberUrl: String? = null
+
+    private val probeClient by lazy {
+        OkHttpClient.Builder()
+            .callTimeout(RulvixConfig.NATIVE_PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        channelName = intent.getStringExtra(ExtraName).orEmpty()
         sources = sourcesFromJson(intent.getStringExtra(ExtraSources))
         sourceIndex = intent.getIntExtra(ExtraIndex, 0)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -81,10 +110,10 @@ class LivePlayerActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setPadding(64, 0, 64, 0)
             text = getString(R.string.live_play_error)
-            visibility = android.view.View.GONE
+            visibility = View.GONE
         }
         val liveBadge = TextView(this).apply {
-            text = "\u25CF LIVE   ${intent.getStringExtra(ExtraName).orEmpty()}"
+            text = "● LIVE   $channelName"
             setTextColor(Color.WHITE)
             textSize = 13f
             setPadding(28, 12, 28, 12)
@@ -93,34 +122,69 @@ class LivePlayerActivity : ComponentActivity() {
                 setColor(Color.parseColor("#CC1A1A"))
             }
         }
+        // Layar tunggu: hitam + spinner, sama persis dengan yang dipakai halaman web channel.
+        loadingView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.BLACK)
+            addView(ProgressBar(this@LivePlayerActivity).apply { isIndeterminate = true }, LinearLayout.LayoutParams(96, 96))
+            addView(TextView(this@LivePlayerActivity).apply {
+                text = "Nyambungin siaran..."
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setPadding(48, 24, 48, 0)
+            })
+        }
+        // Tombol keluar di pojok kanan atas, selalu kelihatan (keluar beneran, bukan mini player).
+        val close = TextView(this).apply {
+            text = "✕"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#99000000"))
+            }
+            setOnClickListener { finish() }
+        }
         setContentView(
             FrameLayout(this).apply {
                 setBackgroundColor(Color.BLACK)
                 addView(playerView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                addView(loadingView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                addView(errorView, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                ))
                 addView(liveBadge, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     gravity = Gravity.TOP or Gravity.START
                     setMargins(48, 40, 0, 0)
                 })
-                addView(errorView, FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-                ))
+                addView(close, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
+                    setMargins(0, 40, 40, 0)
+                })
             }
         )
     }
 
     override fun onStart() {
         super.onStart()
-        if (player == null) startPlayer() else armStartTimeout()
-        if (pendingNext) {
-            pendingNext = false
-            tryNextSource()
+        if (!begun) {
+            begun = true
+            begin()
+        } else {
+            player?.let {
+                // Balik dari background: loncat ke siaran yang lagi tayang, bukan lanjut dari yang ketinggalan.
+                if (it.isCurrentMediaItemLive) it.seekToDefaultPosition()
+                it.playWhenReady = true
+            }
+            armStartTimeout()
         }
-        player?.let {
-            // Balik dari background: loncat ke siaran yang lagi tayang, bukan lanjut dari yang ketinggalan.
-            if (it.isCurrentMediaItemLive) it.seekToDefaultPosition()
-            it.playWhenReady = true
+        pendingPlayFrom?.let {
+            pendingPlayFrom = null
+            playFrom(it)
         }
         hideTimeViews()
     }
@@ -132,6 +196,7 @@ class LivePlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        probeId++
         handler.removeCallbacksAndMessages(null)
         playerView.player = null
         player?.release()
@@ -139,26 +204,161 @@ class LivePlayerActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun startPlayer() {
-        val url = intent.getStringExtra(ExtraUrl)
-        if (url.isNullOrBlank()) {
+    // ───────────────────────── alur pemilihan sumber ─────────────────────────
+
+    private fun begin() {
+        when {
+            // Stream hasil tangkapan halaman web: masih segar, langsung putar.
+            intent.getBooleanExtra(ExtraSniffed, false) || sources.isEmpty() -> {
+                val url = intent.getStringExtra(ExtraUrl)
+                if (url.isNullOrBlank()) {
+                    showError()
+                    return
+                }
+                rememberUrl = intent.getStringExtra(ExtraRemember)
+                val referrer = intent.getStringExtra(ExtraReferrer)
+                startExo(
+                    url = url,
+                    referrer = referrer,
+                    origin = intent.getStringExtra(ExtraOrigin) ?: referrer?.let(::originOf),
+                    userAgent = intent.getStringExtra(ExtraUserAgent),
+                    cookie = intent.getStringExtra(ExtraCookie)
+                )
+            }
+            else -> playFrom(sourceIndex)
+        }
+    }
+
+    /** Mulai dari sumber ke-[index]: stream langsung dicek barengan, halaman web dibuka di layar web. */
+    private fun playFrom(index: Int) {
+        if (isFinishing) return
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            pendingPlayFrom = index
+            return
+        }
+        if (index >= sources.size) {
             showError()
             return
         }
+        if (sources[index].isWeb) {
+            if (startLiveSource(this, channelName, sources, index)) finish() else showError()
+            return
+        }
+        // Barisan stream langsung dari index sampai ketemu halaman web, tanpa yang udah mati.
+        val candidates = (index until sources.size)
+            .takeWhile { !sources[it].isWeb }
+            .filter { it !in dead }
+        if (candidates.isEmpty()) {
+            playFrom((index until sources.size).firstOrNull { sources[it].isWeb } ?: sources.size)
+            return
+        }
+        probe(candidates)
+    }
+
+    private fun probe(candidates: List<Int>) {
+        val id = ++probeId
+        loadingView.visibility = View.VISIBLE
+        val results = arrayOfNulls<Boolean>(candidates.size)
+        candidates.forEachIndexed { k, idx ->
+            Thread {
+                val ok = probeSource(sources[idx])
+                handler.post { onProbeResult(id, candidates, results, k, ok) }
+            }.start()
+        }
+    }
+
+    private fun onProbeResult(id: Int, candidates: List<Int>, results: Array<Boolean?>, k: Int, ok: Boolean) {
+        if (id != probeId || isFinishing) return
+        results[k] = ok
+        if (!ok) dead.add(candidates[k])
+        // Pilih yang hidup dengan urutan paling depan; tunggu dulu kalau yang lebih depan belum jawab.
+        for (i in candidates.indices) {
+            when (results[i]) {
+                null -> return
+                true -> {
+                    probeId++
+                    startSource(candidates[i])
+                    return
+                }
+                false -> Unit
+            }
+        }
+        // Semua stream langsung mati: lanjut ke halaman web kalau ada.
+        val next = (candidates.last() + 1 until sources.size).firstOrNull()
+        probeId++
+        if (next != null) playFrom(next) else showError()
+    }
+
+    /** Cek ringan: server jawab 200 dan isinya beneran playlist HLS (#EXTM3U), bukan halaman error/login. */
+    private fun probeSource(source: LiveSource): Boolean = try {
+        if (urlBelongsToOther(channelName, source.url)) {
+            false
+        } else {
+            val builder = Request.Builder().url(source.url)
+                .header("User-Agent", source.userAgent ?: BrowserUserAgent)
+            source.referrer?.let {
+                builder.header("Referer", it)
+                originOf(it)?.let { origin -> builder.header("Origin", origin) }
+            }
+            probeClient.newCall(builder.build()).execute().use { response ->
+                if (!response.isSuccessful) {
+                    false
+                } else {
+                    val buffer = ByteArray(512)
+                    val read = response.body.byteStream().read(buffer)
+                    read > 0 && String(buffer, 0, read).contains("#EXTM3U")
+                }
+            }
+        }
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun startSource(index: Int) {
+        sourceIndex = index
+        val source = sources[index]
+        rememberUrl = source.url
+        hasPlayed = false
+        retries = 0
+        releasePlayer()
+        startExo(
+            url = source.url,
+            referrer = source.referrer,
+            origin = source.referrer?.let(::originOf),
+            userAgent = source.userAgent,
+            cookie = null
+        )
+    }
+
+    /** Sumber yang lagi diputar gagal: tandai mati dan lanjut ke sumber berikutnya. */
+    private fun onSourceFailed() {
+        if (isFinishing) return
+        handler.removeCallbacks(startTimeout)
+        dead.add(sourceIndex)
+        releasePlayer()
+        if (sourceIndex + 1 < sources.size) {
+            Toast.makeText(this, "Sumber ini lagi mati, nyoba sumber lain...", Toast.LENGTH_SHORT).show()
+            playFrom(sourceIndex + 1)
+        } else {
+            showError()
+        }
+    }
+
+    // ───────────────────────── pemutar ─────────────────────────
+
+    private fun startExo(url: String, referrer: String?, origin: String?, userAgent: String?, cookie: String?) {
         val headers = HashMap<String, String>()
-        val referrer = intent.getStringExtra(ExtraReferrer)
         referrer?.let { headers["Referer"] = it }
-        // Banyak CDN ngecek Origin juga; kalau gak dikasih, turunin dari Referer.
-        val origin = intent.getStringExtra(ExtraOrigin) ?: referrer?.let(::originOf)
+        // Banyak CDN ngecek Origin juga; kalau gak dikasih, diturunin dari Referer.
         origin?.let { headers["Origin"] = it }
-        intent.getStringExtra(ExtraCookie)?.let { headers["Cookie"] = it }
+        cookie?.let { headers["Cookie"] = it }
         val dataSource = DefaultHttpDataSource.Factory()
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(15_000)
+            .setConnectTimeoutMs(8_000)
+            .setReadTimeoutMs(10_000)
             // Redirect http ke https (dan sebaliknya) sering dipakai CDN channel TV.
             .setAllowCrossProtocolRedirects(true)
             // Sebagian server nolak user-agent bawaan ExoPlayer, jadi pakai user-agent browser.
-            .setUserAgent(intent.getStringExtra(ExtraUserAgent) ?: BrowserUserAgent)
+            .setUserAgent(userAgent ?: BrowserUserAgent)
             .setDefaultRequestProperties(headers)
 
         val exo = ExoPlayer.Builder(this)
@@ -175,15 +375,18 @@ class LivePlayerActivity : ComponentActivity() {
                     retries++
                     exo.prepare()
                 } else {
-                    tryNextSource()
+                    onSourceFailed()
                 }
             }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
+                    if (!hasPlayed) rememberUrl?.let { LiveHistory.remember(this@LivePlayerActivity, channelName, it) }
                     hasPlayed = true
                     retries = 0
                     handler.removeCallbacks(startTimeout)
-                    errorView.visibility = android.view.View.GONE
+                    loadingView.visibility = View.GONE
+                    errorView.visibility = View.GONE
                 }
             }
         })
@@ -199,45 +402,29 @@ class LivePlayerActivity : ComponentActivity() {
             .build()
         exo.setMediaItem(item)
         exo.prepare()
+        exo.playWhenReady = true
         player = exo
         armStartTimeout()
     }
 
-    /** Stream yang gak mulai main dalam beberapa detik dianggap mati. */
+    private fun releasePlayer() {
+        playerView.player = null
+        player?.release()
+        player = null
+    }
+
+    private val startTimeout = Runnable { if (!hasPlayed) onSourceFailed() }
+
+    /** Stream yang lolos cek tapi gak mulai main dalam beberapa detik dianggap mati. */
     private fun armStartTimeout() {
         handler.removeCallbacks(startTimeout)
-        if (!hasPlayed) {
+        if (!hasPlayed && player != null) {
             handler.postDelayed(startTimeout, TimeUnit.SECONDS.toMillis(RulvixConfig.NATIVE_START_TIMEOUT_SECONDS))
         }
     }
 
-    private val startTimeout = Runnable { if (!hasPlayed) tryNextSource() }
-
-    /** Sumber ini gagal: buka sumber berikutnya di rantai, atau tampilin error kalau udah habis. */
-    private fun tryNextSource() {
-        if (switching || isFinishing) return
-        handler.removeCallbacks(startTimeout)
-        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            pendingNext = true
-            return
-        }
-        val next = sourceIndex + 1
-        if (next < sources.size) {
-            switching = true
-            Toast.makeText(this, "Sumber ini lagi mati, nyoba sumber lain...", Toast.LENGTH_SHORT).show()
-            if (startLiveSource(this, intent.getStringExtra(ExtraName).orEmpty(), sources, next)) {
-                finish()
-                return
-            }
-            switching = false
-        }
-        showError()
-    }
-
-    private fun originOf(url: String): String? {
-        val match = Regex("""^(https?://[^/?#]+)""").find(url) ?: return null
-        return match.groupValues[1]
-    }
+    private fun originOf(url: String): String? =
+        Regex("""^(https?://[^/?#]+)""").find(url)?.groupValues?.get(1)
 
     /** Sembunyiin garis durasi dan angka waktu, karena siaran langsung gak punya awal dan akhir. */
     private fun hideTimeViews() {
@@ -248,7 +435,8 @@ class LivePlayerActivity : ComponentActivity() {
     }
 
     private fun showError() {
-        errorView.visibility = android.view.View.VISIBLE
+        loadingView.visibility = View.GONE
+        errorView.visibility = View.VISIBLE
     }
 
     companion object {
@@ -258,9 +446,16 @@ class LivePlayerActivity : ComponentActivity() {
         const val ExtraUserAgent = "live_user_agent"
         const val ExtraOrigin = "live_origin"
         const val ExtraCookie = "live_cookie"
+
         /** Rantai semua sumber channel (JSON) dan posisi sumber yang lagi dipakai. */
         const val ExtraSources = "live_sources"
         const val ExtraIndex = "live_index"
+
+        /** Stream ini hasil tangkapan halaman web (segar): langsung putar tanpa dicek dulu. */
+        const val ExtraSniffed = "live_sniffed"
+
+        /** Alamat yang diingat kalau stream ini berhasil main (halaman webnya, bukan alamat stream yang sering ganti). */
+        const val ExtraRemember = "live_remember"
 
         const val BrowserUserAgent =
             "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -268,15 +463,14 @@ class LivePlayerActivity : ComponentActivity() {
     }
 }
 
-/** Buka pemutar channel TV fullscreen, mulai dari sumber pertama. */
+/** Buka pemutar channel TV fullscreen, mulai dari sumber yang terakhir berhasil (kalau ada). */
 fun launchLivePlayer(context: Context, channel: LiveChannel) {
-    startLiveSource(context, channel.name, channel.sources, 0)
+    startLiveSource(context, channel.name, LiveHistory.prioritize(context, channel), 0)
 }
 
 /**
  * Buka sumber ke-[index] dari rantai [sources]: pemutar native buat stream langsung, atau
- * [LiveWebActivity] buat halaman situs web. Kalau sumber itu gagal, layarnya sendiri manggil
- * fungsi ini lagi dengan index berikutnya. Balikin false kalau index udah di luar daftar.
+ * [LiveWebActivity] buat halaman situs web. Balikin false kalau index udah di luar daftar.
  */
 fun startLiveSource(context: Context, name: String, sources: List<LiveSource>, index: Int): Boolean {
     val source = sources.getOrNull(index) ?: return false
