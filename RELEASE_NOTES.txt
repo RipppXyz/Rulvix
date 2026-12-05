@@ -1,10 +1,5 @@
-Ada notif update otomatis di dalam app.
-TV show langsung masuk ke halaman episode, tombol panah gak ngecilin halaman series lagi.
-Ada spinner loading pas video buffering, dan kalau player crash, lanjut dari menit terakhir.
-Mode hemat RAM: di HP RAM kecil, kualitas video dibatasi biar player gak berat.
-Tampilan Movies dan TV Show baru: kartu 2 kolom, label umur, dan menu titik tiga buat wishlist.
-Perbaikan crash di daftar film saat membuka halaman lihat semua.
-Sinopsis yang kosong sekarang terisi (pakai versi Inggris), rating tampil di poster, dan pemeran bisa dipencet buat lihat profil dan film yang pernah dimainkan.
-Beranda punya banner geser: 5 judul paling ramai ditonton hari ini, ada tombol Play dan tambah ke wishlist.
-Judul yang belum rilis di banner sekarang terkunci. Cek update tiap 2 jam, diam jam 22.00-03.00.
-Fitur baru: tab Live TV buat nonton channel TV langsung, bisa dicari dan difilter per kategori.
+Halaman TV Show sekarang ada channel TV langsung: geser, pencet, langsung nonton. Ada chip All, TV Channels, dan TV Shows.
+Tab baru Settings: info versi, HP, developer, link repo GitHub, dan tombol Cek update manual.
+Menu bawah jadi Home, Movies, TV Show, Wish list, Settings, dengan garis merah di tab yang aktif.
+Tampilan notifikasi update dirapihin biar sama kayak desain app, dan isinya sekarang cuma yang baru di versi ini.
+Film yang belum rilis: tombol Play baru kebuka 2 hari setelah tanggal rilis.

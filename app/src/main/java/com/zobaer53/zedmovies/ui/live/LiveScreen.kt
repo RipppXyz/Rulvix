@@ -7,23 +7,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,65 +32,140 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zobaer53.zedmovies.R
+import com.zobaer53.zedmovies.ui.component.SectionHeader
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 
+/** Daftar channel penuh (cari + filter kategori), dipakai di tab "TV Channels" halaman TV Show. */
 @Composable
-internal fun LiveRoute(
+internal fun LiveChannelList(
+    state: LiveUiState,
+    onQueryChange: (String) -> Unit,
+    onGroupChange: (String?) -> Unit,
+    onRetry: () -> Unit,
     onChannelClick: (LiveChannel) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: LiveViewModel = hiltViewModel()
+    modifier: Modifier = Modifier
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Surface(modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = stringResource(R.string.live_tv),
-                style = zedMoviesTheme.typography.semiBold.h2,
-                color = zedMoviesTheme.colors.textPrimary,
-                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
-            )
-            SearchBox(
-                query = state.query,
-                onQueryChange = viewModel::onQueryChange,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-            )
-            if (state.groups.size > 1) {
-                GroupChips(
-                    groups = state.groups,
-                    selected = state.group,
-                    onSelect = viewModel::onGroupChange
-                )
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.isLoading && state.channels.isEmpty() ->
-                        CircularProgressIndicator(
-                            color = zedMoviesTheme.colors.accent,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    state.isError && state.channels.isEmpty() ->
-                        CenterMessage(
-                            text = stringResource(R.string.live_error),
-                            actionText = stringResource(R.string.retry),
-                            onAction = { viewModel.load(forceRefresh = true) }
-                        )
-                    state.visible.isEmpty() ->
-                        CenterMessage(text = stringResource(R.string.live_empty))
-                    else -> LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(state.visible, key = { it.url }) { channel ->
-                            ChannelRow(channel = channel, onClick = { onChannelClick(channel) })
-                        }
+    Column(modifier = modifier.fillMaxSize()) {
+        SearchBox(
+            query = state.query,
+            onQueryChange = onQueryChange,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+        if (state.groups.size > 1) {
+            GroupChips(groups = state.groups, selected = state.group, onSelect = onGroupChange)
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.isLoading && state.channels.isEmpty() ->
+                    CircularProgressIndicator(
+                        color = zedMoviesTheme.colors.accent,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                state.isError && state.channels.isEmpty() ->
+                    CenterMessage(
+                        text = stringResource(R.string.live_error),
+                        actionText = stringResource(R.string.retry),
+                        onAction = onRetry
+                    )
+                state.visible.isEmpty() ->
+                    CenterMessage(text = stringResource(R.string.live_empty))
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(state.visible, key = { it.url }) { channel ->
+                        ChannelRow(channel = channel, onClick = { onChannelClick(channel) })
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Baris "Live TV Channels" di atas halaman TV Show: kartu channel yang digeser ke samping.
+ * Disembunyiin kalau daftar channel belum ada atau gagal dimuat, biar halaman TV Show gak jelek.
+ */
+internal fun LazyGridScope.liveChannelsSection(
+    state: LiveUiState,
+    onSeeAll: () -> Unit,
+    onChannelClick: (LiveChannel) -> Unit
+) {
+    if (state.channels.isEmpty()) return
+    item(span = { GridItemSpan(maxLineSpan) }) {
+        Column {
+            SectionHeader(
+                title = stringResource(R.string.live_tv_channels),
+                onSeeAllClick = onSeeAll,
+                horizontalPadding = 0
+            )
+            LazyRow(
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(state.channels.take(MaxRowChannels), key = { it.url }) { channel ->
+                    ChannelCard(channel = channel, onClick = { onChannelClick(channel) })
+                }
+            }
+        }
+    }
+}
+
+private const val MaxRowChannels = 14
+
+@Composable
+private fun ChannelCard(channel: LiveChannel, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(130.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(76.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(zedMoviesTheme.colors.primaryVariant)
+        ) {
+            if (channel.logo != null) {
+                ZedMoviesNetworkImage(
+                    model = channel.logo,
+                    contentDescription = channel.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(12.dp)
+                )
+            } else {
+                Text(
+                    text = channel.name.take(2).uppercase(),
+                    style = zedMoviesTheme.typography.semiBold.h3,
+                    color = zedMoviesTheme.colors.textSecondary
+                )
+            }
+            Text(
+                text = stringResource(R.string.live_badge),
+                style = zedMoviesTheme.typography.semiBold.h7,
+                color = zedMoviesTheme.colors.accent,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(zedMoviesTheme.colors.accentContainer)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+        Text(
+            text = channel.name,
+            style = zedMoviesTheme.typography.medium.h5,
+            color = zedMoviesTheme.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 

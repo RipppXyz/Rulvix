@@ -108,7 +108,7 @@ jobs:
         run: |
           VER="${BASE_VERSION}.${{ github.run_number }}"
           if [ -f RELEASE_NOTES.txt ]; then
-            head -c 500 RELEASE_NOTES.txt > "$RUNNER_TEMP/notes.txt"
+            head -n 12 RELEASE_NOTES.txt > "$RUNNER_TEMP/notes.txt"
           else
             echo "Perbaikan dan peningkatan." > "$RUNNER_TEMP/notes.txt"
           fi

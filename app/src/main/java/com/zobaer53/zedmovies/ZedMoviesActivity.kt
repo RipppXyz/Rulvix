@@ -10,6 +10,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.zobaer53.zedmovies.ui.RulvixIntro
 import com.zobaer53.zedmovies.ui.zedMoviesApp
+import com.zobaer53.zedmovies.update.LocalUpdateViewModel
 import com.zobaer53.zedmovies.update.UpdateDialog
+import com.zobaer53.zedmovies.update.UpdateViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -40,16 +44,19 @@ class zedMoviesActivity : ComponentActivity() {
             var showIntro by rememberSaveable { mutableStateOf(true) }
             // A crash from the last run is shown once so its stack trace can be copied.
             var crashLog by remember { mutableStateOf(CrashReporter.read(applicationContext)) }
+            val updateViewModel: UpdateViewModel = hiltViewModel()
+            CompositionLocalProvider(LocalUpdateViewModel provides updateViewModel) {
             Box {
                 zedMoviesApp()
                 if (showIntro) RulvixIntro(onFinished = { showIntro = false })
-                if (!showIntro && crashLog == null) UpdateDialog()
+                if (!showIntro && crashLog == null) UpdateDialog(updateViewModel)
                 crashLog?.let { log ->
                     CrashDialog(log = log, onDismiss = {
                         CrashReporter.clear(applicationContext)
                         crashLog = null
                     })
                 }
+            }
             }
         }
     }

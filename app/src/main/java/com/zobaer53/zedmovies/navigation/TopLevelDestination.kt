@@ -5,8 +5,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
-import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
 import com.zobaer53.zedmovies.ui.movies.navigation.MoviesDestination
+import com.zobaer53.zedmovies.ui.settings.navigation.SettingsDestination
 import com.zobaer53.zedmovies.ui.tvshows.navigation.TvShowsDestination
 import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
 
@@ -34,16 +34,16 @@ enum class TopLevelDestination(
         iconResourceId = R.drawable.ic_tv,
         textResourceId = R.string.tv_shows
     ),
-    Live(
-        route = LiveDestination.route,
-        destination = LiveDestination.destination,
-        iconResourceId = R.drawable.ic_live,
-        textResourceId = R.string.live_tv
-    ),
     Wishlist(
         route = WishlistDestination.route,
         destination = WishlistDestination.destination,
         iconResourceId = R.drawable.ic_wishlist,
         textResourceId = R.string.wishlist
+    ),
+    Settings(
+        route = SettingsDestination.route,
+        destination = SettingsDestination.destination,
+        iconResourceId = R.drawable.ic_settings,
+        textResourceId = R.string.settings
     )
 }

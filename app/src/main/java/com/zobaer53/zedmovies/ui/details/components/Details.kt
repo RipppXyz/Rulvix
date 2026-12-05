@@ -192,6 +192,8 @@ internal fun DetailsItem(
                             }
                             val caption = if (releaseDate.isReleased) {
                                 playCaption
+                            } else if (releaseDate.isInUnlockWait) {
+                                stringResource(id = R.string.play_unlocks_on, releaseDate.unlockDate)
                             } else if (releaseDate.fullDate.isNotEmpty()) {
                                 stringResource(id = R.string.not_released_on, releaseDate.fullDate)
                             } else {

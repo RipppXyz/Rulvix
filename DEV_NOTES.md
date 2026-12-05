@@ -13,8 +13,10 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Jangan edit `versionCode` / `versionName` manual. GitHub Actions yang naikin tiap build
   (`<BASE_VERSION>.<nomor build>`) lalu bikin rilis di tab Releases.
 - Ganti awalan versi lewat `BASE_VERSION` di `.github/workflows/build.yml`.
-- Tiap perubahan yang kerasa buat user, update `RELEASE_NOTES.txt` (1-3 baris, bahasa awam).
-  Isinya tampil di Releases dan di dialog update. Jangan tulis rahasia atau token.
+- `RELEASE_NOTES.txt` isinya CUMA perubahan rilis yang lagi dikerjain (bahasa awam, 1 poin per baris, maksimal 12 baris),
+  bukan riwayat. Ganti isinya tiap ngerilis, riwayat lama sudah ada di tab Releases. Tampil di Releases dan di dialog
+  update. Jangan tulis rahasia atau token.
+- Judul belum rilis: Play baru kebuka 2 hari setelah tanggal rilis (`ReleaseUnlockDelayDays` di `data/model/ReleaseDate.kt`).
 
 ## Update di dalam app (`.../update/`)
 - Cek rilis GitHub pas app dibuka atau balik ke layar, maksimal 2 jam sekali, dan diam jam 22.00-03.00
@@ -30,10 +32,15 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
   (task Gradle `generateRatings`). Gagal atau offline = dilewat, build tetap jalan.
 
 ## Live TV
-- Tab "Live TV" di menu bawah (`ui/live/`). Daftar channel diambil dari playlist M3U publik
+- Channel TV ada di halaman TV Show (`ui/tvshows/TvShowsScreen.kt`, chip All / TV Channels / TV Shows), kodenya di `ui/live/`. Daftar channel diambil dari playlist M3U publik
   (alamat di `LiveRepository.kt`, bisa diganti), disimpan di cache 6 jam. Cuma channel https yang dipakai.
 - Diputar native lewat Media3 (`LivePlayerActivity`), bukan WebView. Ini terpisah dari player film/serial.
 - Stream milik pihak ketiga: bisa mati atau diblok kapan aja. Bukan tanggung jawab app.
+
+## Settings
+- Tab Settings (`ui/settings/`): info versi, HP, developer, repo, dan tombol "Cek update" yang langsung nanya GitHub
+  (gak ikut batas 2 jam). `UpdateViewModel` dibagi lewat `LocalUpdateViewModel` dari `ZedMoviesActivity`.
+- Menu bawah: Home, Movies, TV Show, Wish list, Settings.
 
 ## Gaya
 - README dan dokumentasi: ringkas, bahasa biasa, gak usah berlebihan.

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
@@ -63,6 +64,10 @@ fun BrowseScreenContent(
     onBellClick: () -> Unit,
     modifier: Modifier = Modifier,
     isTv: Boolean = false,
+    /** Slot di atas chip genre (dipakai halaman TV Show buat chip All / TV Channels / TV Shows). */
+    modeContent: @Composable () -> Unit = {},
+    /** Item tambahan di paling atas grid (dipakai TV Show buat baris Live TV Channels). */
+    gridHeader: (LazyGridScope.() -> Unit)? = null,
     wishlistViewModel: BrowseWishlistViewModel = hiltViewModel()
 ) {
     val savedIds by (if (isTv) wishlistViewModel.tvShowIds else wishlistViewModel.movieIds).collectAsStateWithLifecycle()
@@ -80,6 +85,7 @@ fun BrowseScreenContent(
     ) {
         RulvixHeader(onSearchClick = onSearchClick, onBellClick = onBellClick)
         Spacer(modifier = Modifier.height(16.dp))
+        modeContent()
         GenreChipRow(chips = chips, selectedIndex = selectedChip, onSelect = { selectedChip = it })
         ZedMoviesSwipeRefresh(isRefreshing = isLoading, onRefresh = onRefresh) {
             LazyVerticalGrid(
@@ -89,6 +95,7 @@ fun BrowseScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                gridHeader?.invoke(this)
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

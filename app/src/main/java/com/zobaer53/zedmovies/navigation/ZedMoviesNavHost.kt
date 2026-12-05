@@ -20,10 +20,10 @@ import com.zobaer53.zedmovies.ui.details.navigation.detailsGraph
 import com.zobaer53.zedmovies.ui.home.navigation.homeGraph
 import com.zobaer53.zedmovies.ui.list.navigation.ListDestination
 import com.zobaer53.zedmovies.ui.list.navigation.listGraph
-import com.zobaer53.zedmovies.ui.live.navigation.liveGraph
 import com.zobaer53.zedmovies.ui.movies.navigation.moviesGraph
 import com.zobaer53.zedmovies.ui.notifications.navigation.NotificationsDestination
 import com.zobaer53.zedmovies.ui.notifications.navigation.notificationsGraph
+import com.zobaer53.zedmovies.ui.settings.navigation.settingsGraph
 import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
 import com.zobaer53.zedmovies.ui.search.navigation.searchGraph
 import com.zobaer53.zedmovies.ui.tvshows.navigation.tvShowsGraph
@@ -146,7 +146,7 @@ fun ZedMoviesNavHost(
             },
             onNavigateToDetailsDestination = openDetails
         )
-        liveGraph()
+        settingsGraph()
         wishlistGraph(onNavigateToDetailsDestination = openDetails)
         notificationsGraph(
             onBackButtonClick = onBackClick,
