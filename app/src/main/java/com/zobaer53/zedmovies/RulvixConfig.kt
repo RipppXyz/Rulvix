@@ -96,7 +96,7 @@ object RulvixConfig {
     const val NATIVE_START_TIMEOUT_SECONDS = 8L
 
     /** Halaman web yang gak ngasih stream dalam waktu segini (detik), lanjut ke sumber berikutnya. */
-    const val WEB_SNIFF_TIMEOUT_SECONDS = 12L
+    const val WEB_SNIFF_TIMEOUT_SECONDS = 6L
 
     // Jalan pintas biar daftar di atas rapi. Gak perlu diubah.
     private fun inews(slug: String) = "https://www.inews.id/streaming/$slug"

@@ -51,6 +51,7 @@ class LiveWebActivity : ComponentActivity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
     private var handedOff = false
+    private var foreground = true
     private var fallbackShown = false
     private var pageUrl = ""
     private var channelName = ""
@@ -220,7 +221,7 @@ class LiveWebActivity : ComponentActivity() {
     private fun onSniffTimeout() {
         if (handedOff || isFinishing) return
         // Lagi di background: Android ngelarang buka layar dari sana, tunggu balik dulu.
-        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+        if (!foreground) {
             handler.postDelayed(::onSniffTimeout, 3_000L)
             return
         }
@@ -285,12 +286,14 @@ class LiveWebActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        foreground = false
         webView?.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        foreground = true
         webView?.onResume()
     }
 

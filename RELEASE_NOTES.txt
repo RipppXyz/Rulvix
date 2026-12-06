@@ -1,3 +1,4 @@
+Perbaikan: layar "Nyambungin siaran..." yang gak pernah selesai di semua channel TV.
 Daftar channel TV gak muter lama lagi: tiap playlist dibatasi 10 detik, yang lambat dilewat.
 Channel TV start jauh lebih cepat: semua stream dicek barengan, yang hidup langsung diputar, gak ada lagi pindah-pindah sumber satu per satu.
 Sumber yang terakhir berhasil diingat, jadi buka channel yang sama berikutnya langsung ke situ.

@@ -20,7 +20,6 @@ import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.Lifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -70,6 +69,12 @@ class LivePlayerActivity : ComponentActivity() {
     private var pendingPlayFrom: Int? = null
 
     private var rememberUrl: String? = null
+
+    /**
+     * Layar lagi tampil. Sengaja BUKAN `lifecycle.currentState`: di dalam onStart() statusnya belum
+     * STARTED, jadi pengecekan lewat itu bikin pemutar nunda terus dan gak pernah mulai.
+     */
+    private var foreground = false
 
     private val probeClient by lazy {
         OkHttpClient.Builder()
@@ -171,6 +176,7 @@ class LivePlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        foreground = true
         if (!begun) {
             begun = true
             begin()
@@ -191,6 +197,7 @@ class LivePlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        foreground = false
         handler.removeCallbacks(startTimeout)
         player?.playWhenReady = false
     }
@@ -232,7 +239,7 @@ class LivePlayerActivity : ComponentActivity() {
     /** Mulai dari sumber ke-[index]: stream langsung dicek barengan, halaman web dibuka di layar web. */
     private fun playFrom(index: Int) {
         if (isFinishing) return
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+        if (!foreground) {
             pendingPlayFrom = index
             return
         }
