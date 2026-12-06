@@ -1,11 +1,10 @@
 Perbaikan: layar "Nyambungin siaran..." yang gak pernah selesai di semua channel TV.
-Daftar channel TV gak muter lama lagi: tiap playlist dibatasi 10 detik, yang lambat dilewat.
-Channel TV start jauh lebih cepat: semua stream dicek barengan, yang hidup langsung diputar, gak ada lagi pindah-pindah sumber satu per satu.
-Sumber yang terakhir berhasil diingat, jadi buka channel yang sama berikutnya langsung ke situ.
-Layar nyiapin channel sekarang landscape dan sama kayak pemutarnya (hitam, spinner, badge LIVE).
-Ada tombol X di pojok kanan atas pemutar channel buat keluar beneran.
-Tombol Play/Suara di mode cadangan web dihapus, tampilannya bersih video doang.
-Channel yang nyasar (misal Indosiar muter Moji) dicegah: stream yang alamatnya nyebut channel lain ditolak.
-Catatan update dirapihin: maksimal 12 poin, dan gak nampilin catatan lama kalau rilis ini gak ngisi yang baru.
+Stream yang videonya item (cuma suara atau gak ada gambar) sekarang otomatis dilewat ke sumber lain.
+Tombol baru di pemutar channel: skip (di kiri tombol X) buat pindah sumber kalau item atau salah channel. Sumber itu gak dipakai lagi buat channel tersebut.
+Badge LIVE nunjukin sumber ke berapa yang lagi diputar.
+Sumber web tebakan buat SCTV, Indosiar, ANTV, dll dibuang (bikin item dan nyasar). Sisanya cuma yang masuk akal.
+Sumber channel TV ditambah (byte-tv) plus header Referer/User-Agent otomatis buat server RCTI+.
+Start channel lebih cepat: semua stream dicek barengan dan sumber yang berhasil diingat.
+Daftar channel gak muter lama: tiap playlist dibatasi 10 detik.
 Alamat situs film pindah ke framextv.fun.
-Cek update lebih tahan: kalau API GitHub lagi kena batas, otomatis pakai jalur cadangan.
+Cek update punya jalur cadangan kalau API GitHub kena batas.

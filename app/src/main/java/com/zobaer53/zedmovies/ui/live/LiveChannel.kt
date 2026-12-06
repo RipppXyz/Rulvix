@@ -122,12 +122,35 @@ internal object LiveHistory {
         runCatching { prefs(context).edit().putString(channelKey(channelName), url).apply() }
     }
 
-    /** Sumber yang terakhir berhasil dipindah ke depan. */
+    /** Tandai sumber ini jelek buat channel ini (videonya item / salah channel): gak dipakai lagi. */
+    fun markBad(context: Context, channelName: String, url: String) {
+        runCatching {
+            val key = "bad_" + channelKey(channelName)
+            val set = prefs(context).getStringSet(key, emptySet()).orEmpty().toMutableSet()
+            set.add(url)
+            // Simpan maksimal 40 terakhir biar gak numpuk.
+            prefs(context).edit().putStringSet(key, set.toList().takeLast(40).toSet()).apply()
+        }
+    }
+
+    /** Hapus semua tanda jelek channel ini (kalau semua sumber sempat di-skip). */
+    fun clearBad(context: Context, channelName: String) {
+        runCatching { prefs(context).edit().remove("bad_" + channelKey(channelName)).apply() }
+    }
+
+    /** Sumber yang pernah ditandai jelek dibuang; yang terakhir berhasil dipindah ke depan. */
     fun prioritize(context: Context, channel: LiveChannel): List<LiveSource> {
-        val last = runCatching { prefs(context).getString(channel.key, null) }.getOrNull()
-            ?: return channel.sources
-        val i = channel.sources.indexOfFirst { it.url == last }
-        if (i <= 0) return channel.sources
-        return listOf(channel.sources[i]) + channel.sources.filterIndexed { j, _ -> j != i }
+        val p = prefs(context)
+        val bad = runCatching { p.getStringSet("bad_" + channel.key, emptySet()).orEmpty() }.getOrDefault(emptySet())
+        val usable = channel.sources.filter { it.url !in bad }
+        // Semua sumber pernah ditandai jelek: mulai bersih lagi, daripada channelnya gak bisa dibuka sama sekali.
+        if (usable.isEmpty()) {
+            clearBad(context, channel.name)
+            return channel.sources
+        }
+        val last = runCatching { p.getString(channel.key, null) }.getOrNull() ?: return usable
+        val i = usable.indexOfFirst { it.url == last }
+        if (i <= 0) return usable
+        return listOf(usable[i]) + usable.filterIndexed { j, _ -> j != i }
     }
 }

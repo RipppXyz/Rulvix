@@ -93,6 +93,7 @@ class LiveRepository @Inject constructor(
             val name = web?.name ?: list.firstOrNull()?.name ?: continue
             val natives = list.flatMap { it.sources }
                 .filterNot { urlBelongsToOther(name, it.url) }
+                .map(::withHostHeaders)
                 .distinctBy { it.url }
                 .sortedByDescending { it.quality }
                 .take(MaxNative)
@@ -111,6 +112,17 @@ class LiveRepository @Inject constructor(
             )
         }
         return result.sortedWith(compareBy<LiveChannel> { popularRank(it.key) }.thenBy { it.name.lowercase() })
+    }
+
+    /** Lengkapi Referer/User-Agent dari [RulvixConfig.HOST_HEADERS] kalau playlist gak ngasih. */
+    private fun withHostHeaders(source: LiveSource): LiveSource {
+        val host = source.url.substringAfter("://").substringBefore('/').substringBefore(':').lowercase()
+        val rule = RulvixConfig.HOST_HEADERS.firstOrNull { host == it.hostSuffix || host.endsWith("." + it.hostSuffix) }
+            ?: return source
+        return source.copy(
+            referrer = source.referrer ?: rule.referrer,
+            userAgent = source.userAgent ?: rule.userAgent
+        )
     }
 
     /** Channel populer tampil duluan, sesuai urutan awalan di [RulvixConfig.POPULAR_PREFIXES]. */

@@ -169,6 +169,28 @@ class LiveWebActivity : ComponentActivity() {
         root.addView(close, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
             setMargins(0, 40, 40, 0)
         })
+        // Skip: halaman ini item / salah channel? Tandai jelek dan pindah ke sumber lain.
+        val skip = TextView(this).apply {
+            text = "\u23ED"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#99000000"))
+            }
+            setOnClickListener {
+                LiveHistory.markBad(this@LiveWebActivity, channelName, pageUrl)
+                if (!openNextSource()) {
+                    android.widget.Toast.makeText(
+                        this@LiveWebActivity, "Gak ada sumber lain buat channel ini.", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+        root.addView(skip, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
+            setMargins(0, 40, 176, 0)
+        })
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

@@ -53,6 +53,7 @@ class LivePlayerActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
 
     private var channelName = ""
+    private lateinit var liveBadge: TextView
     private var sources: List<LiveSource> = emptyList()
     private var sourceIndex = 0
     private var begun = false
@@ -117,7 +118,7 @@ class LivePlayerActivity : ComponentActivity() {
             text = getString(R.string.live_play_error)
             visibility = View.GONE
         }
-        val liveBadge = TextView(this).apply {
+        liveBadge = TextView(this).apply {
             text = "● LIVE   $channelName"
             setTextColor(Color.WHITE)
             textSize = 13f
@@ -153,6 +154,18 @@ class LivePlayerActivity : ComponentActivity() {
             }
             setOnClickListener { finish() }
         }
+        // Skip: sumber ini item / salah channel? Tandai jelek (gak dipakai lagi) dan pindah ke sumber lain.
+        val skip = TextView(this).apply {
+            text = "\u23ED"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#99000000"))
+            }
+            setOnClickListener { skipCurrent() }
+        }
         setContentView(
             FrameLayout(this).apply {
                 setBackgroundColor(Color.BLACK)
@@ -169,6 +182,9 @@ class LivePlayerActivity : ComponentActivity() {
                 })
                 addView(close, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
                     setMargins(0, 40, 40, 0)
+                })
+                addView(skip, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
+                    setMargins(0, 40, 176, 0)
                 })
             }
         )
@@ -323,6 +339,7 @@ class LivePlayerActivity : ComponentActivity() {
 
     private fun startSource(index: Int) {
         sourceIndex = index
+        updateBadge()
         val source = sources[index]
         rememberUrl = source.url
         hasPlayed = false
@@ -335,6 +352,31 @@ class LivePlayerActivity : ComponentActivity() {
             userAgent = source.userAgent,
             cookie = null
         )
+    }
+
+    /** Tombol skip: tandai sumber ini jelek selamanya (buat channel ini) dan pindah ke sumber lain. */
+    private fun skipCurrent() {
+        if (isFinishing) return
+        val bad = rememberUrl ?: sources.getOrNull(sourceIndex)?.url
+        bad?.let { LiveHistory.markBad(this, channelName, it) }
+        if (sourceIndex + 1 >= sources.size) {
+            Toast.makeText(this, "Gak ada sumber lain buat channel ini.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        handler.removeCallbacks(startTimeout)
+        probeId++
+        dead.add(sourceIndex)
+        releasePlayer()
+        hasPlayed = false
+        loadingView.visibility = View.VISIBLE
+        playFrom(sourceIndex + 1)
+    }
+
+    /** Badge LIVE nunjukin sumber ke berapa yang lagi dipakai, biar jelas pas ngelaporin yang item. */
+    private fun updateBadge() {
+        if (sources.size > 1) {
+            liveBadge.text = "\u25CF LIVE   $channelName  \u00B7  sumber ${sourceIndex + 1}/${sources.size}"
+        }
     }
 
     /** Sumber yang lagi diputar gagal: tandai mati dan lanjut ke sumber berikutnya. */
@@ -386,15 +428,17 @@ class LivePlayerActivity : ComponentActivity() {
                 }
             }
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) {
-                    if (!hasPlayed) rememberUrl?.let { LiveHistory.remember(this@LivePlayerActivity, channelName, it) }
-                    hasPlayed = true
-                    retries = 0
-                    handler.removeCallbacks(startTimeout)
-                    loadingView.visibility = View.GONE
-                    errorView.visibility = View.GONE
-                }
+            /**
+             * Sumber dianggap berhasil kalau GAMBAR pertama beneran tampil. Stream yang "hidup" tapi
+             * cuma suara atau layar item gak pernah sampai sini, jadi kena timeout dan otomatis dilewat.
+             */
+            override fun onRenderedFirstFrame() {
+                if (!hasPlayed) rememberUrl?.let { LiveHistory.remember(this@LivePlayerActivity, channelName, it) }
+                hasPlayed = true
+                retries = 0
+                handler.removeCallbacks(startTimeout)
+                loadingView.visibility = View.GONE
+                errorView.visibility = View.GONE
             }
         })
         // Kualitas: selalu coba yang tertinggi yang didukung HP (HD kalau streamnya ada).

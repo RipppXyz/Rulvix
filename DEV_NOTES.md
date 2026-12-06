@@ -48,6 +48,12 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
   langsung barengan (cuma awal playlist, maksimal 3 detik, harus berisi `#EXTM3U`), terus memutar yang hidup dengan
   urutan paling depan. Gak ada yang hidup atau mogok 8 detik: lanjut ke halaman web (`LiveWebActivity`, 6 detik
   nangkep .m3u8). Sumber web terakhir yang gagal nampilin halamannya cuma videonya, tanpa tombol.
+- Sumber dianggap berhasil kalau frame gambar pertama tampil (`onRenderedFirstFrame`), bukan cuma READY: stream
+  item/audio-only kena timeout 8 detik dan dilewat.
+- Tombol skip di pemutar/halaman web: `LiveHistory.markBad` nandai sumber jelek per channel (disaring di `prioritize`).
+  Semua sumber jelek = tanda dihapus, mulai bersih.
+- `WEB_CHANNELS` cuma isi halaman yang masuk akal (inews.id, situs Trans Media, YouTube Live Kompas TV). RCTI+ resmi
+  gak dipakai (hanya di app + batas wilayah). SCTV/Indosiar/Moji dkk cuma dari playlist sampai ada halaman yang jalan.
 - Sumber yang terakhir berhasil main diingat per channel (`LiveHistory`) dan dipindah ke depan pas buka berikutnya.
 - Stream yang alamatnya nyebut channel lain (`urlBelongsToOther`) ditolak, biar Indosiar gak muter Moji.
 - Pemutar dan layar tunggu web dua-duanya landscape (`sensorLandscape`), ada tombol X kanan atas buat keluar.
