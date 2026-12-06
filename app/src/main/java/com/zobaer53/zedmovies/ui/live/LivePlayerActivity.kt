@@ -65,6 +65,9 @@ class LivePlayerActivity : ComponentActivity() {
     /** Sumber yang udah ketahuan mati di sesi ini, jangan dicoba lagi. */
     private val dead = HashSet<Int>()
 
+    /** Alasan tiap sumber gagal (nomor sumber -> alasan), ditampilin di layar error biar gampang dilacak. */
+    private val failReasons = LinkedHashMap<Int, String>()
+
     /** Mau lanjut ke sumber ini, tapi app lagi di background (Android ngelarang buka layar dari sana). */
     private var pendingPlayFrom: Int? = null
 
@@ -275,16 +278,20 @@ class LivePlayerActivity : ComponentActivity() {
         val results = arrayOfNulls<Boolean>(candidates.size)
         candidates.forEachIndexed { k, idx ->
             Thread {
-                val ok = probeSource(sources[idx])
-                handler.post { onProbeResult(id, candidates, results, k, ok) }
+                val why = probeWhy(sources[idx])
+                handler.post { onProbeResult(id, candidates, results, k, why) }
             }.start()
         }
     }
 
-    private fun onProbeResult(id: Int, candidates: List<Int>, results: Array<Boolean?>, k: Int, ok: Boolean) {
+    private fun onProbeResult(id: Int, candidates: List<Int>, results: Array<Boolean?>, k: Int, why: String?) {
         if (id != probeId || isFinishing) return
+        val ok = why == null
         results[k] = ok
-        if (!ok) dead.add(candidates[k])
+        if (!ok) {
+            dead.add(candidates[k])
+            failReasons[candidates[k]] = why!!
+        }
         // Pilih yang hidup dengan urutan paling depan; tunggu dulu kalau yang lebih depan belum jawab.
         for (i in candidates.indices) {
             when (results[i]) {
@@ -307,9 +314,9 @@ class LivePlayerActivity : ComponentActivity() {
      * Cek sebelum diputar: server jawab dan isinya playlist HLS siaran LANGSUNG (bukan video biasa
      * kayak iklan atau promo yang diulang), lihat [LiveHls].
      */
-    private fun probeSource(source: LiveSource): Boolean =
-        !urlBelongsToOther(channelName, source.url) &&
-            LiveHls.isLive(probeClient, source.url, source.referrer, source.userAgent, null, allowOnError = false)
+    private fun probeWhy(source: LiveSource): String? =
+        if (urlBelongsToOther(channelName, source.url)) "alamatnya nyebut channel lain"
+        else LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
 
     private fun startSource(index: Int) {
         sourceIndex = index
@@ -328,19 +335,89 @@ class LivePlayerActivity : ComponentActivity() {
         )
     }
 
-    /** Minta keyakinan dulu biar gak kepencet: skip itu permanen buat sumber ini. */
+    /**
+     * Minta keyakinan dulu biar gak kepencet: skip itu permanen buat sumber ini. Tampilannya dibikin
+     * jelas buat orang tua: tombol BATAL gede dan merah (itu pilihan aman), "Ya, skip" kecil dan kalem.
+     */
     private fun confirmSkip() {
         if (isFinishing) return
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Skip sumber ini?")
-            .setMessage(
-                "Pakai ini kalau videonya item atau malah muter channel lain.\n\n" +
-                    "Sumber ini bakal ditandai jelek dan GAK AKAN ditampilin lagi buat $channelName. " +
-                    "Lanjut pindah ke sumber lain?"
-            )
-            .setPositiveButton("Ya, skip") { _, _ -> skipCurrent() }
-            .setNegativeButton("Batal", null)
-            .show()
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val dialog = android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+
+        val title = TextView(this).apply {
+            text = "Pindah ke sumber lain?"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val message = TextView(this).apply {
+            text = "Tekan ini cuma kalau layarnya item atau malah muter channel lain.\n\n" +
+                "Kalau tontonannya udah lancar, tekan BATAL aja."
+            setTextColor(Color.parseColor("#DDDDDD"))
+            textSize = 14f
+            setPadding(0, dp(10), 0, dp(6))
+        }
+        val note = TextView(this).apply {
+            text = "Kalau lanjut, sumber ini gak bakal dipakai lagi buat $channelName."
+            setTextColor(Color.parseColor("#999999"))
+            textSize = 12f
+            setPadding(0, 0, 0, dp(14))
+        }
+        val cancel = TextView(this).apply {
+            text = "BATAL"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(Color.parseColor("#D32F2F"))
+            }
+            setOnClickListener { dialog.dismiss() }
+        }
+        val confirm = TextView(this).apply {
+            text = "Ya, skip"
+            setTextColor(Color.parseColor("#BBBBBB"))
+            textSize = 13f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1), Color.parseColor("#555555"))
+            }
+            setOnClickListener {
+                dialog.dismiss()
+                skipCurrent()
+            }
+        }
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            // BATAL lebih lebar dan lebih tinggi dari "Ya, skip".
+            addView(cancel, LinearLayout.LayoutParams(0, dp(52), 1.5f))
+            addView(View(this@LivePlayerActivity), LinearLayout.LayoutParams(dp(12), 1))
+            addView(confirm, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(18), dp(22), dp(18))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.parseColor("#262626"))
+            }
+            addView(title)
+            addView(message)
+            addView(note)
+            addView(buttons)
+        }
+        dialog.setContentView(card)
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.6f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     /** Tombol skip: tandai sumber ini jelek selamanya (buat channel ini) dan pindah ke sumber lain. */
@@ -413,6 +490,7 @@ class LivePlayerActivity : ComponentActivity() {
                     retries++
                     exo.prepare()
                 } else {
+                    failReasons[sourceIndex] = "error pemutar (${error.errorCodeName})"
                     onSourceFailed()
                 }
             }
@@ -454,7 +532,12 @@ class LivePlayerActivity : ComponentActivity() {
         player = null
     }
 
-    private val startTimeout = Runnable { if (!hasPlayed) onSourceFailed() }
+    private val startTimeout = Runnable {
+        if (!hasPlayed) {
+            failReasons[sourceIndex] = "lolos cek tapi gak mulai main dalam ${RulvixConfig.NATIVE_START_TIMEOUT_SECONDS} dtk"
+            onSourceFailed()
+        }
+    }
 
     /** Stream yang lolos cek tapi gak mulai main dalam beberapa detik dianggap mati. */
     private fun armStartTimeout() {
@@ -469,6 +552,15 @@ class LivePlayerActivity : ComponentActivity() {
 
     private fun showError() {
         loadingView.visibility = View.GONE
+        // Detail per sumber: kalau channel gagal terus, screenshot layar ini biar kelihatan sumber mana kenapa.
+        if (failReasons.isNotEmpty()) {
+            val detail = failReasons.entries.joinToString("\n") { (i, why) ->
+                val host = sources.getOrNull(i)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
+                "${i + 1}. ${host ?: "sumber"}: $why"
+            }
+            errorView.textSize = 13f
+            errorView.text = getString(R.string.live_play_error) + "\n\n" + detail
+        }
         errorView.visibility = View.VISIBLE
     }
 

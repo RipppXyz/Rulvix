@@ -1,12 +1,4 @@
-Adblock webview channel TV ditambah daftar filter iklan mobile dan Indonesia (selain 5 daftar yang sama dengan film).
-Pemutar channel TV sekarang murni siaran langsung: gak ada pause, kecepatan, atau seek.
-Stream yang ternyata video biasa (iklan Shopee, promo channel lain yang diulang) ditolak, cuma siaran langsung yang dipakai.
-Sumber ANTV, Indosiar, dan SCTV ditambah.
-Perbaikan: layar "Nyambungin siaran..." yang gak pernah selesai di semua channel TV.
-Tombol skip sekarang minta konfirmasi dulu dan ngasih tahu sumber itu gak bakal ditampilin lagi. Tanda skip lama direset.
-Channel utama (SCTV, ANTV, dll) tampil walau logonya gak ada. SCTV dapet sumber web cadangan.
-Stream yang nyasar ke siaran luar negeri (misal iNews muter Al Jazeera) ditolak kalau alamatnya nyebut channel lain.
-Stream yang videonya item (cuma suara atau gak ada gambar) sekarang otomatis dilewat ke sumber lain.
-Badge LIVE nunjukin sumber ke berapa yang lagi diputar.
-Sumber web tebakan buat SCTV, Indosiar, ANTV, dll dibuang (bikin item dan nyasar). Sisanya cuma yang masuk akal.
-Sumber channel TV ditambah (byte-tv) plus header Referer/User-Agent otomatis buat server RCTI+.
+Sumber channel TV ditambah (dhanytv, diupdate otomatis tiap hari) buat nyari Indosiar, SCTV, dan ANTV yang hidup.
+Dialog skip sumber dirapihin: tombol BATAL sekarang gede dan merah, "Ya, skip" kecil. Biar gak salah pencet.
+Layar error channel TV nunjukin alasan tiap sumber gagal (timeout, error pemutar, bukan siaran langsung, dll).
+Cek stream sebelum diputar dilonggarin dari 3 ke 6 detik, biar stream yang hidup tapi agak lambat gak dianggap mati.

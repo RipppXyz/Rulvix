@@ -39,6 +39,30 @@ internal object LiveHls {
         allowOnError
     }
 
+    /**
+     * Sama seperti [isLive] tapi balikin ALASAN kalau gagal (null = siaran langsung yang sehat).
+     * Dipakai buat nunjukin kenapa sebuah sumber dilewat di layar error pemutar.
+     */
+    fun whyNotLive(client: OkHttpClient, url: String, referrer: String?, userAgent: String?, cookie: String?): String? = try {
+        val text = fetch(client, url, referrer, userAgent, cookie)
+        when {
+            !text.contains("#EXTM3U") -> "bukan playlist HLS"
+            text.contains("#EXT-X-STREAM-INF") -> {
+                val variant = firstVariant(text)
+                if (variant == null || isLiveMedia(fetch(client, resolve(url, variant), referrer, userAgent, cookie))) null
+                else "video biasa, bukan siaran langsung"
+            }
+            isLiveMedia(text) -> null
+            else -> "video biasa, bukan siaran langsung"
+        }
+    } catch (e: Exception) {
+        when (e) {
+            is java.net.UnknownHostException -> "server gak ketemu"
+            is java.io.InterruptedIOException -> "kelamaan nyahut (timeout)"
+            else -> e.message?.take(40) ?: e.javaClass.simpleName
+        }
+    }
+
     private fun isLiveMedia(text: String): Boolean =
         text.contains("#EXTM3U") &&
             !text.contains("#EXT-X-ENDLIST") &&

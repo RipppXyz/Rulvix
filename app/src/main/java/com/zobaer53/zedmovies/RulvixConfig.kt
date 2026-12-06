@@ -37,6 +37,9 @@ object RulvixConfig {
         PlaylistSource("https://gist.githubusercontent.com/Reymondo123/324344d1cc5c429d7b7f3a013a73bdd7/raw/IPTV_LOKAL_INDONESIA.m3u"),
         // byte-tv (MIT): ~195 channel Indonesia dengan header Referer/User-Agent per channel.
         PlaylistSource("https://raw.githubusercontent.com/geterrorcode-me/byte-tv/main/app/src/main/assets/channels.m3u"),
+        // dhanytv: playlist TV Indonesia yang di-update otomatis tiap hari (MIT). Versi OTT = HLS saja, tanpa DRM.
+        // Grup "Indonesia" biar channel dari 27 negara lain gak ikut masuk daftar.
+        PlaylistSource("https://raw.githubusercontent.com/dhasap/dhanytv/main/dhanytv-ott.m3u", groupContains = "Indonesia"),
         PlaylistSource("https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/riotryulianto/iptv-playlists/main/playlist.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/frostfire1/IPTV-INDONESIA/main/Channel_indo.m3u"),
@@ -123,8 +126,12 @@ object RulvixConfig {
     /** Berapa lama daftar channel disimpan di cache sebelum diunduh ulang (jam). */
     const val PLAYLIST_CACHE_HOURS = 6L
 
-    /** Semua stream langsung dicek barengan sebelum diputar; yang gak ngejawab dalam waktu segini (detik) dianggap mati. */
-    const val NATIVE_PROBE_TIMEOUT_SECONDS = 3L
+    /**
+     * Semua stream langsung dicek barengan sebelum diputar; yang gak ngejawab dalam waktu segini (detik) dianggap mati.
+     * Playlist induk butuh 2 permintaan berurutan (induk lalu kualitasnya) dan semua cek jalan barengan di data HP,
+     * jadi 3 detik kelamaan bikin stream yang sebenernya hidup ikut dianggap mati.
+     */
+    const val NATIVE_PROBE_TIMEOUT_SECONDS = 6L
 
     /** Stream yang lolos cek tapi gak mulai main dalam waktu segini (detik), lanjut ke sumber berikutnya. */
     const val NATIVE_START_TIMEOUT_SECONDS = 8L
