@@ -1,3 +1,7 @@
+Adblock webview channel TV ditambah daftar filter iklan mobile dan Indonesia (selain 5 daftar yang sama dengan film).
+Pemutar channel TV sekarang murni siaran langsung: gak ada pause, kecepatan, atau seek.
+Stream yang ternyata video biasa (iklan Shopee, promo channel lain yang diulang) ditolak, cuma siaran langsung yang dipakai.
+Sumber ANTV, Indosiar, dan SCTV ditambah.
 Perbaikan: layar "Nyambungin siaran..." yang gak pernah selesai di semua channel TV.
 Tombol skip sekarang minta konfirmasi dulu dan ngasih tahu sumber itu gak bakal ditampilin lagi. Tanda skip lama direset.
 Channel utama (SCTV, ANTV, dll) tampil walau logonya gak ada. SCTV dapet sumber web cadangan.
@@ -6,7 +10,3 @@ Stream yang videonya item (cuma suara atau gak ada gambar) sekarang otomatis dil
 Badge LIVE nunjukin sumber ke berapa yang lagi diputar.
 Sumber web tebakan buat SCTV, Indosiar, ANTV, dll dibuang (bikin item dan nyasar). Sisanya cuma yang masuk akal.
 Sumber channel TV ditambah (byte-tv) plus header Referer/User-Agent otomatis buat server RCTI+.
-Start channel lebih cepat: semua stream dicek barengan dan sumber yang berhasil diingat.
-Daftar channel gak muter lama: tiap playlist dibatasi 10 detik.
-Alamat situs film pindah ke framextv.fun.
-Cek update punya jalur cadangan kalau API GitHub kena batas.

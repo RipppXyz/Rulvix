@@ -33,7 +33,6 @@ import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.RulvixConfig
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 /**
  * Pemutar channel TV: fullscreen landscape, HLS native lewat Media3.
@@ -99,16 +98,9 @@ class LivePlayerActivity : ComponentActivity() {
 
         playerView = PlayerView(this).apply {
             setBackgroundColor(Color.BLACK)
-            setShowNextButton(false)
-            setShowPreviousButton(false)
-            // Siaran langsung: gak ada mundur/maju 10 detik dan gak ada durasi.
-            setShowRewindButton(false)
-            setShowFastForwardButton(false)
-            setControllerVisibilityListener(
-                PlayerView.ControllerVisibilityListener { hideTimeViews() }
-            )
+            // Siaran langsung: gak ada pause, kecepatan, atau seek. Cuma tombol skip dan keluar punya kita.
+            useController = false
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-            controllerShowTimeoutMs = 3500
         }
         errorView = TextView(this).apply {
             setTextColor(Color.WHITE)
@@ -208,7 +200,6 @@ class LivePlayerActivity : ComponentActivity() {
             pendingPlayFrom = null
             playFrom(it)
         }
-        hideTimeViews()
     }
 
     override fun onStop() {
@@ -312,30 +303,13 @@ class LivePlayerActivity : ComponentActivity() {
         if (next != null) playFrom(next) else showError()
     }
 
-    /** Cek ringan: server jawab 200 dan isinya beneran playlist HLS (#EXTM3U), bukan halaman error/login. */
-    private fun probeSource(source: LiveSource): Boolean = try {
-        if (urlBelongsToOther(channelName, source.url)) {
-            false
-        } else {
-            val builder = Request.Builder().url(source.url)
-                .header("User-Agent", source.userAgent ?: BrowserUserAgent)
-            source.referrer?.let {
-                builder.header("Referer", it)
-                originOf(it)?.let { origin -> builder.header("Origin", origin) }
-            }
-            probeClient.newCall(builder.build()).execute().use { response ->
-                if (!response.isSuccessful) {
-                    false
-                } else {
-                    val buffer = ByteArray(512)
-                    val read = response.body.byteStream().read(buffer)
-                    read > 0 && String(buffer, 0, read).contains("#EXTM3U")
-                }
-            }
-        }
-    } catch (e: Exception) {
-        false
-    }
+    /**
+     * Cek sebelum diputar: server jawab dan isinya playlist HLS siaran LANGSUNG (bukan video biasa
+     * kayak iklan atau promo yang diulang), lihat [LiveHls].
+     */
+    private fun probeSource(source: LiveSource): Boolean =
+        !urlBelongsToOther(channelName, source.url) &&
+            LiveHls.isLive(probeClient, source.url, source.referrer, source.userAgent, null, allowOnError = false)
 
     private fun startSource(index: Int) {
         sourceIndex = index
@@ -467,6 +441,7 @@ class LivePlayerActivity : ComponentActivity() {
             .apply { if (!lastSegment.contains('.')) setMimeType(MimeTypes.APPLICATION_M3U8) }
             .build()
         exo.setMediaItem(item)
+        exo.setPlaybackSpeed(1f)
         exo.prepare()
         exo.playWhenReady = true
         player = exo
@@ -491,14 +466,6 @@ class LivePlayerActivity : ComponentActivity() {
 
     private fun originOf(url: String): String? =
         Regex("""^(https?://[^/?#]+)""").find(url)?.groupValues?.get(1)
-
-    /** Sembunyiin garis durasi dan angka waktu, karena siaran langsung gak punya awal dan akhir. */
-    private fun hideTimeViews() {
-        for (name in listOf("exo_progress", "exo_position", "exo_duration", "exo_time")) {
-            val id = resources.getIdentifier(name, "id", packageName)
-            if (id != 0) playerView.findViewById<View>(id)?.visibility = View.GONE
-        }
-    }
 
     private fun showError() {
         loadingView.visibility = View.GONE

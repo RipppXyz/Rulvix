@@ -33,6 +33,8 @@ object RulvixConfig {
         PlaylistSource("https://raw.githubusercontent.com/mikahoy045/iptv-id/main/tv_indonesia.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/awaluwalakhiru/IPTV-INDONESIA/main/idwork.m3u"),
         PlaylistSource("https://mgi24.github.io/tvdigital/idwork.m3u"),
+        // Gist playlist lokal Indonesia: ANTV (CDN Vidio) dan Indosiar, https.
+        PlaylistSource("https://gist.githubusercontent.com/Reymondo123/324344d1cc5c429d7b7f3a013a73bdd7/raw/IPTV_LOKAL_INDONESIA.m3u"),
         // byte-tv (MIT): ~195 channel Indonesia dengan header Referer/User-Agent per channel.
         PlaylistSource("https://raw.githubusercontent.com/geterrorcode-me/byte-tv/main/app/src/main/assets/channels.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u"),
@@ -72,6 +74,17 @@ object RulvixConfig {
     )
 
     /**
+     * Stream langsung tambahan per channel, selalu ikut dicoba (di belakang stream dari playlist) dan
+     * bikin channelnya tetap muncul walau gak ada di playlist mana pun. Nambah satu baris di sini
+     * cukup kalau nemu alamat .m3u8 yang jalan. Alamat yang mati otomatis dilewat.
+     */
+    val EXTRA_STREAMS = listOf(
+        ExtraStream("SCTV", "https://cdn-livetv1.metube.id/hls/sctv_480/index.m3u8"),
+        ExtraStream("ANTV", "https://live.cdn.vidio.com/stream/ANTV/playlist.m3u8"),
+        ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8")
+    )
+
+    /**
      * Header wajib per server stream, dipakai kalau playlist-nya sendiri gak nyebut. Contoh dari
      * README byte-tv: server RCTI+ minta Referer rctiplus.com dan User-Agent "NSPlayer".
      * [hostSuffix] dicocokkan ke akhir nama server stream.
@@ -88,6 +101,17 @@ object RulvixConfig {
         "rcti", "sctv", "indosiar", "antv", "mnctv", "gtv", "transtv", "trans7", "tvone",
         "metrotv", "kompastv", "rtv", "inews", "tvri", "moji", "net"
     )
+
+    /**
+     * Daftar filter iklan TAMBAHAN buat webview channel TV (di atas 5 daftar bawaan yang sama dengan
+     * pemutar film). Dipasang sekali walau filter sudah terpasang dari film. Nambah daftar baru di
+     * sini? Naikin [EXTRA_AD_FILTERS_VERSION] biar dipasang ke semua yang sudah update.
+     */
+    val EXTRA_AD_FILTERS = mapOf(
+        "AdGuard Mobile Ads" to "https://filters.adtidy.org/extension/chromium/filters/11.txt",
+        "ABPindo (iklan Indonesia)" to "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt"
+    )
+    const val EXTRA_AD_FILTERS_VERSION = 1
 
     /** Channel yang tampil duluan, sesuai urutan awalan ini (sisanya urut abjad). */
     val POPULAR_PREFIXES = listOf(
@@ -120,3 +144,6 @@ class WebChannel(val name: String, vararg val pages: String)
 
 /** Header buat server stream yang namanya berakhiran [hostSuffix]. Yang diisi playlist tetap menang. */
 class HostHeaders(val hostSuffix: String, val referrer: String? = null, val userAgent: String? = null)
+
+/** Satu stream langsung tambahan buat channel [name] (lihat [RulvixConfig.EXTRA_STREAMS]). */
+class ExtraStream(val name: String, val url: String, val referrer: String? = null)

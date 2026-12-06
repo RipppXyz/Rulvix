@@ -80,17 +80,19 @@ class LiveRepository @Inject constructor(
     private fun merge(all: List<LiveChannel>): List<LiveChannel> {
         val groups = all.groupBy { it.key }.filterKeys { it.isNotEmpty() }
         val webByKey = RulvixConfig.WEB_CHANNELS.associateBy { channelKey(it.name) }
+        val extraByKey = RulvixConfig.EXTRA_STREAMS.groupBy { channelKey(it.name) }
 
         val result = ArrayList<LiveChannel>()
-        for (key in groups.keys + webByKey.keys) {
+        for (key in groups.keys + webByKey.keys + extraByKey.keys) {
             val list = groups[key].orEmpty()
             val web = webByKey[key]
+            val extras = extraByKey[key].orEmpty()
             val logo = list.firstNotNullOfOrNull { it.logo }
             // Tanpa logo dan tanpa sumber web: dilewat (daftar tetap rapi), kecuali channel utama.
-            if (logo == null && web == null && key !in RulvixConfig.MAIN_CHANNELS) continue
+            if (logo == null && web == null && extras.isEmpty() && key !in RulvixConfig.MAIN_CHANNELS) continue
 
             // Stream langsung: resolusi tertinggi dulu, alamat sama dibuang, maksimal MaxNative.
-            val name = web?.name ?: list.firstOrNull()?.name ?: continue
+            val name = web?.name ?: list.firstOrNull()?.name ?: extras.firstOrNull()?.name ?: continue
             val natives = list.flatMap { it.sources }
                 .filterNot { urlBelongsToOther(name, it.url) }
                 .map(::withHostHeaders)
@@ -98,7 +100,12 @@ class LiveRepository @Inject constructor(
                 .sortedByDescending { it.quality }
                 .take(MaxNative)
             val webSources = web?.pages.orEmpty().map { LiveSource(url = it, isWeb = true) }
-            val sources = natives + webSources
+            // Stream tambahan dari config: selalu ikut (di luar batas MaxNative), di belakang yang dari playlist.
+            val extraSources = extras
+                .filterNot { urlBelongsToOther(name, it.url) }
+                .map { withHostHeaders(LiveSource(url = it.url, referrer = it.referrer)) }
+                .filter { extra -> natives.none { it.url == extra.url } }
+            val sources = natives + extraSources + webSources
             if (sources.isEmpty()) continue
 
             val best = list.maxByOrNull { c -> c.sources.maxOf { it.quality } }

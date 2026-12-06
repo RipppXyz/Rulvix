@@ -98,7 +98,7 @@ class LiveWebActivity : ComponentActivity() {
             blockNetworkImage = true
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        web.webViewClient = LiveWebClient(
+        val client = LiveWebClient(
             allowedBases = allowedBases(url),
             accept = { address -> !urlBelongsToOther(channelName, address) },
             onStream = ::onStreamFound,
@@ -106,6 +106,9 @@ class LiveWebActivity : ComponentActivity() {
             onPageFailed = ::onPageFailed,
             onRendererGone = { finish() }
         )
+        client.fallbackAgent = web.settings.userAgentString
+        client.fallbackReferrer = url
+        web.webViewClient = client
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (view == null || customView != null) {
@@ -298,6 +301,7 @@ class LiveWebActivity : ComponentActivity() {
 
     /** Daftar filter iklan dipasang sekali waktu pertama (sama dengan pemutar film). */
     private fun installFilterLists(filter: AdFilter) {
+        installExtraFilterLists(filter)
         if (filter.hasInstallation) return
         val lists = mapOf(
             "AdGuard Base" to "https://filters.adtidy.org/extension/chromium/filters/2.txt",
@@ -310,6 +314,22 @@ class LiveWebActivity : ComponentActivity() {
             val subscription = filter.viewModel.addFilter(name, address)
             filter.viewModel.download(subscription.id)
         }
+    }
+
+    /**
+     * Daftar tambahan iklan mobile/Indonesia ([RulvixConfig.EXTRA_AD_FILTERS]), dipasang sekali per
+     * versi daftar walau filter dasar sudah terpasang dari pemutar film. Yang URL-nya sudah ada dilewat.
+     */
+    private fun installExtraFilterLists(filter: AdFilter) {
+        val prefs = getSharedPreferences("live_filters", MODE_PRIVATE)
+        if (prefs.getInt("extra_version", 0) >= RulvixConfig.EXTRA_AD_FILTERS_VERSION) return
+        val installed = filter.viewModel.filters.value?.values?.map { it.url }.orEmpty()
+        for ((name, address) in RulvixConfig.EXTRA_AD_FILTERS) {
+            if (address in installed) continue
+            val subscription = filter.viewModel.addFilter(name, address)
+            filter.viewModel.download(subscription.id)
+        }
+        prefs.edit().putInt("extra_version", RulvixConfig.EXTRA_AD_FILTERS_VERSION).apply()
     }
 
     private fun hideCustomView() {
@@ -354,6 +374,11 @@ class LiveWebActivity : ComponentActivity() {
     ) : WebViewClient() {
         private val filter = AdFilter.get()
         private val main = Handler(Looper.getMainLooper())
+        /** Diisi activity; dibaca dari thread lain, jadi jangan sentuh WebView dari sana. */
+        @Volatile var fallbackAgent: String? = null
+        @Volatile var fallbackReferrer: String? = null
+        private val checked: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        private val checkClient = okhttp3.OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
 
         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
             if (view == null || request == null) return null
@@ -366,8 +391,18 @@ class LiveWebActivity : ComponentActivity() {
             if (!result.shouldBlock && !request.isForMainFrame) {
                 val address = request.url.toString()
                 if (request.url.path.orEmpty().lowercase().endsWith(".m3u8") && !looksLikeAd(address) && accept(address)) {
-                    val headers = HashMap(request.requestHeaders)
-                    main.post { onStream(address, headers) }
+                    // Satu alamat dicek sekali. Iklan video (VOD) dibuang, siaran langsung diteruskan ke pemutar.
+                    if (checked.add(address)) {
+                        val headers = HashMap(request.requestHeaders)
+                        val cookie = CookieManager.getInstance().getCookie(address)
+                        val agent = headers["User-Agent"] ?: headers["user-agent"] ?: fallbackAgent
+                        val referrer = headers["Referer"] ?: headers["referer"] ?: fallbackReferrer
+                        Thread {
+                            if (LiveHls.isLive(checkClient, address, referrer, agent, cookie, allowOnError = true)) {
+                                main.post { onStream(address, headers) }
+                            }
+                        }.start()
+                    }
                 }
             }
             return result.resourceResponse
