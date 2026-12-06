@@ -1,6 +1,8 @@
 Perbaikan: layar "Nyambungin siaran..." yang gak pernah selesai di semua channel TV.
+Tombol skip sekarang minta konfirmasi dulu dan ngasih tahu sumber itu gak bakal ditampilin lagi. Tanda skip lama direset.
+Channel utama (SCTV, ANTV, dll) tampil walau logonya gak ada. SCTV dapet sumber web cadangan.
+Stream yang nyasar ke siaran luar negeri (misal iNews muter Al Jazeera) ditolak kalau alamatnya nyebut channel lain.
 Stream yang videonya item (cuma suara atau gak ada gambar) sekarang otomatis dilewat ke sumber lain.
-Tombol baru di pemutar channel: skip (di kiri tombol X) buat pindah sumber kalau item atau salah channel. Sumber itu gak dipakai lagi buat channel tersebut.
 Badge LIVE nunjukin sumber ke berapa yang lagi diputar.
 Sumber web tebakan buat SCTV, Indosiar, ANTV, dll dibuang (bikin item dan nyasar). Sisanya cuma yang masuk akal.
 Sumber channel TV ditambah (byte-tv) plus header Referer/User-Agent otomatis buat server RCTI+.

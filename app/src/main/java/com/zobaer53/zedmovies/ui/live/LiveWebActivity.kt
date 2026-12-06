@@ -180,12 +180,26 @@ class LiveWebActivity : ComponentActivity() {
                 setColor(Color.parseColor("#99000000"))
             }
             setOnClickListener {
-                LiveHistory.markBad(this@LiveWebActivity, channelName, pageUrl)
-                if (!openNextSource()) {
-                    android.widget.Toast.makeText(
-                        this@LiveWebActivity, "Gak ada sumber lain buat channel ini.", android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                }
+                if (isFinishing) return@setOnClickListener
+                android.app.AlertDialog.Builder(this@LiveWebActivity)
+                    .setTitle("Skip sumber ini?")
+                    .setMessage(
+                        "Pakai ini kalau videonya item atau malah muter channel lain.\n\n" +
+                            "Sumber ini bakal ditandai jelek dan GAK AKAN ditampilin lagi buat $channelName. " +
+                            "Lanjut pindah ke sumber lain?"
+                    )
+                    .setPositiveButton("Ya, skip") { _, _ ->
+                        if (sourceIndex + 1 >= sources.size) {
+                            android.widget.Toast.makeText(
+                                this@LiveWebActivity, "Gak ada sumber lain buat channel ini.", android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            LiveHistory.markBad(this@LiveWebActivity, channelName, pageUrl)
+                            openNextSource()
+                        }
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
             }
         }
         root.addView(skip, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {

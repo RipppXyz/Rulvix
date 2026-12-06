@@ -103,20 +103,27 @@ internal fun sourcesFromJson(text: String?): List<LiveSource> {
 internal fun urlBelongsToOther(channelName: String, url: String): Boolean {
     val own = channelKey(channelName)
     return url.lowercase().split(Regex("[^a-z0-9]+")).any { token ->
-        token.length >= 3 && channelKey(token).let { it != own && it in KnownChannelKeys }
+        token.length >= 3 && channelKey(token).let {
+            // "cnn" di alamat channel "CNN Indonesia" bukan channel lain: yang namanya mengandung/diawali sama dilewat.
+            it in KnownChannelKeys && it != own && !own.startsWith(it) && !it.startsWith(own)
+        }
     }
 }
 
 private val KnownChannelKeys = setOf(
     "rcti", "sctv", "indosiar", "antv", "mnctv", "gtv", "transtv", "trans7", "tvone", "metrotv",
     "kompastv", "moji", "mojitv", "inews", "rtv", "tvri", "btv", "jaktv", "mentaritv", "nusantaratv",
-    "garudatv", "daaitv", "cnn", "cnbc"
+    "garudatv", "daaitv", "cnn", "cnbc",
+    // Siaran luar negeri yang sering nyasar ke playlist channel Indonesia (misal iNews muter Al Jazeera).
+    "aljazeera", "jazeera", "bbc", "france24", "arirang", "cgtn", "nhk", "skynews", "bloomberg", "dw", "rt"
 )
 
 /** Ingat sumber terakhir yang BERHASIL main per channel, biar buka berikutnya langsung ke situ. */
 internal object LiveHistory {
     private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("live_history", Context.MODE_PRIVATE)
+        // Nama "live_history2": tanda jelek dan ingatan lama (v1) sengaja dibuang sekali, biar yang
+        // kepencet skip gak sengaja balik lagi.
+        context.applicationContext.getSharedPreferences("live_history2", Context.MODE_PRIVATE)
 
     fun remember(context: Context, channelName: String, url: String) {
         runCatching { prefs(context).edit().putString(channelKey(channelName), url).apply() }

@@ -164,7 +164,7 @@ class LivePlayerActivity : ComponentActivity() {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#99000000"))
             }
-            setOnClickListener { skipCurrent() }
+            setOnClickListener { confirmSkip() }
         }
         setContentView(
             FrameLayout(this).apply {
@@ -354,15 +354,30 @@ class LivePlayerActivity : ComponentActivity() {
         )
     }
 
+    /** Minta keyakinan dulu biar gak kepencet: skip itu permanen buat sumber ini. */
+    private fun confirmSkip() {
+        if (isFinishing) return
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Skip sumber ini?")
+            .setMessage(
+                "Pakai ini kalau videonya item atau malah muter channel lain.\n\n" +
+                    "Sumber ini bakal ditandai jelek dan GAK AKAN ditampilin lagi buat $channelName. " +
+                    "Lanjut pindah ke sumber lain?"
+            )
+            .setPositiveButton("Ya, skip") { _, _ -> skipCurrent() }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
     /** Tombol skip: tandai sumber ini jelek selamanya (buat channel ini) dan pindah ke sumber lain. */
     private fun skipCurrent() {
         if (isFinishing) return
-        val bad = rememberUrl ?: sources.getOrNull(sourceIndex)?.url
-        bad?.let { LiveHistory.markBad(this, channelName, it) }
         if (sourceIndex + 1 >= sources.size) {
             Toast.makeText(this, "Gak ada sumber lain buat channel ini.", Toast.LENGTH_SHORT).show()
             return
         }
+        val bad = rememberUrl ?: sources.getOrNull(sourceIndex)?.url
+        bad?.let { LiveHistory.markBad(this, channelName, it) }
         handler.removeCallbacks(startTimeout)
         probeId++
         dead.add(sourceIndex)

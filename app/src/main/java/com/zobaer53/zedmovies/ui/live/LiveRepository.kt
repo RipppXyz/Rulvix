@@ -21,7 +21,7 @@ import okhttp3.Request
  * gabungin per channel. Tiap channel nyimpen SEMUA sumbernya: beberapa stream langsung (resolusi
  * tertinggi dulu), lalu halaman situs web ([RulvixConfig.WEB_CHANNELS], pakai ad blocker) sebagai
  * cadangan. Pemutar nyoba berurutan, jadi satu stream mati gak bikin channelnya error.
- * Channel playlist tanpa logo gak ditampilin, kecuali punya sumber web.
+ * Channel playlist tanpa logo gak ditampilin, kecuali punya sumber web atau termasuk [RulvixConfig.MAIN_CHANNELS].
  *
  * Tiap playlist disimpan di cache 6 jam. Kalau satu sumber gagal, sumber lain tetap dipakai, dan
  * kalau jaringan mati total cache lama yang dipakai.
@@ -86,8 +86,8 @@ class LiveRepository @Inject constructor(
             val list = groups[key].orEmpty()
             val web = webByKey[key]
             val logo = list.firstNotNullOfOrNull { it.logo }
-            // Tanpa logo dan tanpa sumber web: dilewat (daftar tetap rapi).
-            if (logo == null && web == null) continue
+            // Tanpa logo dan tanpa sumber web: dilewat (daftar tetap rapi), kecuali channel utama.
+            if (logo == null && web == null && key !in RulvixConfig.MAIN_CHANNELS) continue
 
             // Stream langsung: resolusi tertinggi dulu, alamat sama dibuang, maksimal MaxNative.
             val name = web?.name ?: list.firstOrNull()?.name ?: continue

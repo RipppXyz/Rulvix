@@ -63,10 +63,12 @@ object RulvixConfig {
         WebChannel(
             "Kompas TV",
             "https://www.youtube.com/embed/live_stream?channel=UC5BMIWZe9isJXLZZWPWvBlg&autoplay=1&mute=1&rel=0"
-        )
-        // SCTV, Indosiar, Moji, ANTV, tvOne, dll: gak ada halaman web resmi yang bisa diputar tanpa
+        ),
+        // Halaman live resmi SCTV di Vidio (id 204). Belum teruji di WebView: kalau item, tombol skip bisa dipakai.
+        WebChannel("SCTV", "https://www.vidio.com/live/204-sctv")
+        // Indosiar, Moji, ANTV, tvOne, dll: belum ada halaman web resmi yang aku tahu bisa diputar tanpa
         // login/app, jadi cuma dari playlist. Punya halaman yang kamu tahu jalan? Tambah di sini:
-        // WebChannel("SCTV", "https://alamat-halaman-yang-jalan")
+        // WebChannel("ANTV", "https://alamat-halaman-yang-jalan")
     )
 
     /**
@@ -76,6 +78,15 @@ object RulvixConfig {
      */
     val HOST_HEADERS = listOf(
         HostHeaders("rctiplus.id", referrer = "https://www.rctiplus.com/", userAgent = "NSPlayer/12.00.9651.000")
+    )
+
+    /**
+     * Channel utama yang SELALU tampil walau playlist gak ngasih logonya (diganti inisial huruf).
+     * Channel lain tanpa logo disembunyiin biar daftarnya rapi. Isinya kunci channel (lihat channelKey).
+     */
+    val MAIN_CHANNELS = setOf(
+        "rcti", "sctv", "indosiar", "antv", "mnctv", "gtv", "transtv", "trans7", "tvone",
+        "metrotv", "kompastv", "rtv", "inews", "tvri", "moji", "net"
     )
 
     /** Channel yang tampil duluan, sesuai urutan awalan ini (sisanya urut abjad). */
