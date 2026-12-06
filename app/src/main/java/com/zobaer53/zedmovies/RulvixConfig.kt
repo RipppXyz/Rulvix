@@ -103,7 +103,29 @@ object RulvixConfig {
         // Halaman live Vidio (nomor channel di alamatnya). Alamat HLS bertoken diminta ulang tiap mau diputar,
         // lihat VidioLive.kt. Kalau gagal, alasannya (butuh login / DRM / API berubah) tampil di layar error.
         ExtraStream("SCTV", "https://www.vidio.com/live/204-sctv"),
-        ExtraStream("ANTV", "https://www.vidio.com/live/782-antv")
+        ExtraStream("ANTV", "https://www.vidio.com/live/782-antv"),
+
+        // MNCTV dan iNews lewat server RCTI+ (sama kayak GTV), ditaruh PALING DEPAN. Alamat dari playlist publik
+        // (belum bisa dites dari sini, yang mati otomatis dilewat). Yang berakhiran "_fta.m3u8" itu playlist induk
+        // (isi beberapa kualitas), pemutar milih yang paling tajam; "_720p" dan "avc1_1537200" kualitas sedang-tinggi.
+        // Header Referer/User-Agent RCTI+ ngikut HOST_HEADERS di bawah.
+        ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta.m3u8", first = true),
+        ExtraStream("MNCTV", "https://live.rctiplus.id/rctiplus/mnctv_720p.m3u8", first = true),
+        ExtraStream("MNCTV", "https://livetv01.rctiplus.id/live/eds/MNCTV_2021/live_fta/MNCTV_2021-avc1_800000=6-mp4a_96000=2.m3u8"),
+        // iNews: versi 1.5 Mbps (HD) didahulukan, 800 kbps (yang burik) cuma cadangan.
+        ExtraStream("iNews", "https://vcdn2.rctiplus.id/live/eds/inews_fta/live_fta/inews_fta.m3u8", first = true),
+        ExtraStream("iNews", "https://vcdn2.rctiplus.id/live/eds/inews_fta/live_fta/inews_fta-avc1_1537200=6-mp4a_64000_eng=2.m3u8", first = true),
+        ExtraStream("iNews", "https://live.rctiplus.id/rctiplus/inews_720p.m3u8", first = true),
+        ExtraStream("iNews", "https://livetv01.rctiplus.id/live/eds/INEWS_2021/live_fta/INEWS_2021-avc1_800000=8-mp4a_96000=2.m3u8")
+    )
+
+    /**
+     * Host andalan per channel (kunci channel -> potongan alamat). Kalau ada sumber dari host ini yang hidup,
+     * cuma itu yang dipilih (yang resolusinya paling tinggi di antara mereka); kalau semuanya mati, baru
+     * sumber lain. Contoh: MNCTV diutamakan dari server RCTI+, iNews jadi cadangan kalau RCTI+ mati.
+     */
+    val PREFERRED_HOSTS = mapOf(
+        "mnctv" to listOf("rctiplus.id")
     )
 
     /**
@@ -178,4 +200,10 @@ class WebChannel(val name: String, vararg val pages: String)
 class HostHeaders(val hostSuffix: String, val referrer: String? = null, val userAgent: String? = null)
 
 /** Satu stream langsung tambahan buat channel [name] (lihat [RulvixConfig.EXTRA_STREAMS]). */
-class ExtraStream(val name: String, val url: String, val referrer: String? = null)
+class ExtraStream(
+    val name: String,
+    val url: String,
+    val referrer: String? = null,
+    /** true = ditaruh di DEPAN stream dari playlist (default: di belakangnya). */
+    val first: Boolean = false
+)

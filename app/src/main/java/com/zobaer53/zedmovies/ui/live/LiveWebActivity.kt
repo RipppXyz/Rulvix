@@ -60,6 +60,9 @@ class LiveWebActivity : ComponentActivity() {
     private var sources: List<LiveSource> = emptyList()
     private var sourceIndex = 0
 
+    /** Alasan gagal tiap sumber (nomor -> alasan), dibawa dari layar sebelumnya dan diteruskan ke berikutnya. */
+    private val failReasons = LinkedHashMap<Int, String>()
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +75,7 @@ class LiveWebActivity : ComponentActivity() {
         channelName = intent.getStringExtra(LivePlayerActivity.ExtraName).orEmpty()
         sources = sourcesFromJson(intent.getStringExtra(LivePlayerActivity.ExtraSources))
         sourceIndex = intent.getIntExtra(LivePlayerActivity.ExtraIndex, 0)
+        failReasons.putAll(failFromJson(intent.getStringExtra(LivePlayerActivity.ExtraFail)))
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -198,6 +202,7 @@ class LiveWebActivity : ComponentActivity() {
                             ).show()
                         } else {
                             LiveHistory.markBad(this@LiveWebActivity, channelName, pageUrl)
+                            failReasons[sourceIndex] = "di-skip manual"
                             openNextSource()
                         }
                     }
@@ -245,6 +250,7 @@ class LiveWebActivity : ComponentActivity() {
             // Kalau stream yang ketangkep ini mati, pemutar lanjut ke sumber setelah halaman ini.
             putExtra(LivePlayerActivity.ExtraSources, sources.toJsonString())
             putExtra(LivePlayerActivity.ExtraIndex, sourceIndex)
+            putExtra(LivePlayerActivity.ExtraFail, failReasons.toFailJson())
         }
         startActivity(intent)
         finish()
@@ -264,24 +270,22 @@ class LiveWebActivity : ComponentActivity() {
             handler.postDelayed(::onSniffTimeout, 3_000L)
             return
         }
+        failReasons[sourceIndex] = "halaman web: gak ada stream siaran dalam ${RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS} dtk"
         if (!openNextSource()) showFallback()
     }
 
     /** Halaman gagal dimuat sama sekali (offline, diblok): langsung coba sumber berikutnya. */
     private fun onPageFailed() {
         if (handedOff || isFinishing) return
-        if (!openNextSource()) {
-            // Sumber terakhir juga gagal: berhenti muter, kasih tahu. Tombol X di kanan atas buat keluar.
-            progress.visibility = View.GONE
-            status.text = "Siaran $channelName lagi nggak bisa dibuka. Cek internet, atau coba channel lain."
-        }
+        failReasons[sourceIndex] = "halaman web gagal dibuka (internet / diblok)"
+        if (!openNextSource()) showNoVideo()
     }
 
     private fun openNextSource(): Boolean {
         if (sourceIndex + 1 >= sources.size) return false
         handedOff = true
         handler.removeCallbacksAndMessages(null)
-        if (!startLiveSource(this, channelName, sources, sourceIndex + 1)) {
+        if (!startLiveSource(this, channelName, sources, sourceIndex + 1, failReasons)) {
             handedOff = false
             return false
         }
@@ -297,6 +301,31 @@ class LiveWebActivity : ComponentActivity() {
         webView?.visibility = View.VISIBLE
         webView?.settings?.blockNetworkImage = false
         webView?.evaluateJavascript(VideoOnlyScript, null)
+        // Kalau beberapa detik kemudian ternyata gak ada video yang main, jangan biarin layar hitam kosong: kasih tahu kenapa.
+        handler.postDelayed(::checkFallbackVideo, 12_000L)
+    }
+
+    /** Cek halaman cadangan: ada video yang beneran main (atau player di iframe)? Kalau nggak, tampilin pesan + alasan. */
+    private fun checkFallbackVideo() {
+        if (handedOff || isFinishing || customView != null) return
+        webView?.evaluateJavascript(CheckVideoScript) { result ->
+            if (handedOff || isFinishing) return@evaluateJavascript
+            if (result.orEmpty().contains("none")) {
+                failReasons[sourceIndex] = "halaman web kebuka tapi gak ada video yang main (butuh login / app?)"
+                showNoVideo()
+            }
+        }
+    }
+
+    /** Semua sumber habis dan gak ada gambar: layar pesan dengan daftar alasan gagal per sumber (screenshot buat diagnosa). */
+    private fun showNoVideo() {
+        if (isFinishing) return
+        webView?.visibility = View.INVISIBLE
+        root.findViewWithTag<View>("waiting")?.visibility = View.VISIBLE
+        progress.visibility = View.GONE
+        status.textSize = 13f
+        status.text = getString(com.zobaer53.zedmovies.R.string.live_play_error) + "\n\n" +
+            failDetail(sources, failReasons)
     }
 
     /** Daftar filter iklan dipasang sekali waktu pertama (sama dengan pemutar film). */
@@ -464,6 +493,17 @@ class LiveWebActivity : ComponentActivity() {
                 if(++n>20)clearInterval(t);
               },1000);
             })();
+        """
+
+        /** Hasil: "ok" ada video main, "iframe" ada player di iframe (gak bisa dicek), "none" gak ada apa-apa. */
+        const val CheckVideoScript = """
+            (function(){
+              var vs=document.querySelectorAll('video');
+              for(var i=0;i<vs.length;i++){var v=vs[i]; if(v.readyState>=2&&v.videoWidth>0&&!v.paused)return 'ok';}
+              var fs=document.querySelectorAll('iframe');
+              for(var j=0;j<fs.length;j++){var r=fs[j].getBoundingClientRect(); if(r.width*r.height>40000)return 'iframe';}
+              return 'none';
+            })()
         """
 
         /** Sembunyiin semua isi halaman kecuali video, video dibikin penuh satu layar. */

@@ -59,6 +59,32 @@ private val KeyAliases = mapOf(
     "tvrinational" to "tvri"
 )
 
+/** Alasan gagal per sumber (nomor sumber -> alasan) dibawa antar layar sebagai JSON. */
+internal fun Map<Int, String>.toFailJson(): String {
+    val o = JSONObject()
+    for ((i, why) in this) o.put(i.toString(), why)
+    return o.toString()
+}
+
+internal fun failFromJson(text: String?): Map<Int, String> {
+    if (text.isNullOrBlank()) return emptyMap()
+    return try {
+        val o = JSONObject(text)
+        val out = LinkedHashMap<Int, String>()
+        for (k in o.keys()) k.toIntOrNull()?.let { out[it] = o.optString(k) }
+        out
+    } catch (e: Exception) {
+        emptyMap()
+    }
+}
+
+/** Daftar alasan gagal per sumber ("1. host: alasan"), diurutkan nomor, buat layar error. */
+internal fun failDetail(sources: List<LiveSource>, reasons: Map<Int, String>): String =
+    reasons.toSortedMap().entries.joinToString("\n") { (i, why) ->
+        val host = sources.getOrNull(i)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
+        "${i + 1}. ${host ?: "sumber"}: $why"
+    }
+
 /** Daftar sumber disimpan di intent sebagai JSON biar bisa dibawa antar layar pemutar. */
 internal fun List<LiveSource>.toJsonString(): String {
     val array = JSONArray()
@@ -155,6 +181,8 @@ internal object LiveHistory {
             clearBad(context, channel.name)
             return channel.sources
         }
+        // Channel dengan host andalan (PREFERRED_HOSTS): urutan dari config dipatuhi, gak digeser sumber yang dulu pernah berhasil.
+        if (channel.key in com.zobaer53.zedmovies.RulvixConfig.PREFERRED_HOSTS) return usable
         val last = runCatching { p.getString(channel.key, null) }.getOrNull() ?: return usable
         val i = usable.indexOfFirst { it.url == last }
         if (i <= 0) return usable

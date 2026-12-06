@@ -99,6 +99,11 @@ class LivePlayerActivity : ComponentActivity() {
         channelName = intent.getStringExtra(ExtraName).orEmpty()
         sources = sourcesFromJson(intent.getStringExtra(ExtraSources))
         sourceIndex = intent.getIntExtra(ExtraIndex, 0)
+        // Alasan gagal dari layar sebelumnya (pemutar native / halaman web): ikut dibawa, dan sumber itu dianggap mati.
+        failFromJson(intent.getStringExtra(ExtraFail)).let {
+            failReasons.putAll(it)
+            dead.addAll(it.keys)
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -270,7 +275,7 @@ class LivePlayerActivity : ComponentActivity() {
             return
         }
         if (sources[index].isWeb) {
-            if (startLiveSource(this, channelName, sources, index)) finish() else showError()
+            if (startLiveSource(this, channelName, sources, index, failReasons)) finish() else showError()
             return
         }
         // Barisan stream langsung dari index sampai ketemu halaman web, tanpa yang udah mati.
@@ -323,14 +328,23 @@ class LivePlayerActivity : ComponentActivity() {
         val live = candidates.indices.filter { results[it] == true }
         val pending = results.any { it == null }
         if (live.isNotEmpty()) {
+            // Channel yang punya host andalan (RulvixConfig.PREFERRED_HOSTS): kalau ada yang hidup, cuma itu yang dipilih.
+            val preferred = RulvixConfig.PREFERRED_HOSTS[channelKey(channelName)]
+            val preferredLive = if (preferred == null) emptyList() else live.filter { i ->
+                val u = sources[candidates[i]].url
+                preferred.any { u.contains(it, ignoreCase = true) }
+            }
             if (pending && !force) {
                 if (!gracePosted) {
                     gracePosted = true
-                    handler.postDelayed({ decide(id, candidates, results, true) }, 800L)
+                    // Host andalan belum ada yang jawab: tunggu agak lama biar sempat ikut dinilai.
+                    val wait = if (preferred != null && preferredLive.isEmpty()) 2_500L else 800L
+                    handler.postDelayed({ decide(id, candidates, results, true) }, wait)
                 }
                 return
             }
-            val best = live.maxByOrNull { heights[candidates[it]] ?: 0 } ?: live.first()
+            val pool = preferredLive.ifEmpty { live }
+            val best = pool.maxByOrNull { heights[candidates[it]] ?: 0 } ?: pool.first()
             probeId++
             startSource(candidates[best])
             return
@@ -625,12 +639,8 @@ class LivePlayerActivity : ComponentActivity() {
         loadingView.visibility = View.GONE
         // Detail per sumber: kalau channel gagal terus, screenshot layar ini biar kelihatan sumber mana kenapa.
         if (failReasons.isNotEmpty()) {
-            val detail = failReasons.toSortedMap().entries.joinToString("\n") { (i, why) ->
-                val host = sources.getOrNull(i)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
-                "${i + 1}. ${host ?: "sumber"}: $why"
-            }
             errorView.textSize = 13f
-            errorView.text = getString(R.string.live_play_error) + "\n\n" + detail
+            errorView.text = getString(R.string.live_play_error) + "\n\n" + failDetail(sources, failReasons)
         }
         errorView.visibility = View.VISIBLE
     }
@@ -646,6 +656,9 @@ class LivePlayerActivity : ComponentActivity() {
         /** Rantai semua sumber channel (JSON) dan posisi sumber yang lagi dipakai. */
         const val ExtraSources = "live_sources"
         const val ExtraIndex = "live_index"
+
+        /** Alasan gagal sumber-sumber sebelumnya (JSON), biar layar error akhir nampilin semuanya. */
+        const val ExtraFail = "live_fail"
 
         /** Stream ini hasil tangkapan halaman web (segar): langsung putar tanpa dicek dulu. */
         const val ExtraSniffed = "live_sniffed"
@@ -668,7 +681,13 @@ fun launchLivePlayer(context: Context, channel: LiveChannel) {
  * Buka sumber ke-[index] dari rantai [sources]: pemutar native buat stream langsung, atau
  * [LiveWebActivity] buat halaman situs web. Balikin false kalau index udah di luar daftar.
  */
-fun startLiveSource(context: Context, name: String, sources: List<LiveSource>, index: Int): Boolean {
+fun startLiveSource(
+    context: Context,
+    name: String,
+    sources: List<LiveSource>,
+    index: Int,
+    reasons: Map<Int, String> = emptyMap()
+): Boolean {
     val source = sources.getOrNull(index) ?: return false
     val intent = Intent(
         context,
@@ -680,6 +699,7 @@ fun startLiveSource(context: Context, name: String, sources: List<LiveSource>, i
         putExtra(LivePlayerActivity.ExtraUserAgent, source.userAgent)
         putExtra(LivePlayerActivity.ExtraSources, sources.toJsonString())
         putExtra(LivePlayerActivity.ExtraIndex, index)
+        putExtra(LivePlayerActivity.ExtraFail, reasons.toFailJson())
     }
     context.startActivity(intent)
     return true

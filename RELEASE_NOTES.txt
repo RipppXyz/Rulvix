@@ -1,7 +1,5 @@
-SCTV dan ANTV ditambah jalur resmi lewat Vidio (alamat bertoken diminta ulang tiap diputar) dan situs resmi ANTV.
-Tulisan LIVE di pojok kiri atas dikecilin, transparan, ngilang sendiri setelah gambar tampil. Ketuk layar buat munculin lagi.
-Gambar channel TV dipilihin sumber yang resolusinya paling tinggi, biar gak burik.
-Kalau sumber yang lagi diputar mati, app coba sumber hidup lainnya dulu, bukan cuma yang di belakangnya.
-RCTI, MNCTV, iNews, dan Indosiar ditambah jalur cadangan lewat halaman live situs Trans Media.
-iNews nyasar: channel luar negeri (India, Arab) yang namanya sama sekarang dibuang otomatis.
-Cadangan sumber tiap channel jadi 8, DNS yang kedip dicoba sekali lagi, dialog skip nunjukin alamat server.
+MNCTV sekarang diutamakan dari server RCTI+ (kayak GTV), iNews jadi cadangan.
+iNews ditambah sumber RCTI+ yang lebih tajam (HD) dan didahulukan, yang burik jadi cadangan.
+Layar hitam SCTV/ANTV diganti pesan jelas plus daftar alasan gagal tiap sumber (screenshot aja).
+Alasan gagal sekarang kebawa dari pemutar ke halaman web, jadi gak ada lagi yang hilang.
+Halaman web yang kebuka tapi gak ada videonya ketahuan dalam 12 detik, gak layar item terus.

@@ -77,3 +77,9 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 ## Gaya
 - README dan dokumentasi: ringkas, bahasa biasa, gak usah berlebihan.
 - Folder `ReuStream-main/` kalau ada di dalam repo itu salinan lama, abaikan atau hapus.
+
+## v22 (Live TV)
+- Alasan gagal per sumber sekarang dibawa antar layar (`ExtraFail`, `failDetail()` di LiveChannel.kt), jadi layar akhir (error atau "halaman gak ada video") nampilin semua sumber.
+- `LiveWebActivity`: setelah mode video-doang, 12 dtk kemudian dicek ada video main atau nggak (`CheckVideoScript`); kalau nggak, pesan + alasan, bukan layar hitam.
+- `RulvixConfig.PREFERRED_HOSTS`: host andalan per channel (MNCTV -> rctiplus.id). `ExtraStream.first = true` = ditaruh di depan stream playlist.
+- Alamat rctiplus.id baru (MNCTV, iNews) dari playlist publik, BELUM dites.

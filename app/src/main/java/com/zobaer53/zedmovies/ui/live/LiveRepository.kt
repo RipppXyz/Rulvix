@@ -102,11 +102,14 @@ class LiveRepository @Inject constructor(
                 .take(MaxNative)
             val webSources = web?.pages.orEmpty().map { LiveSource(url = it, isWeb = true) }
             // Stream tambahan dari config: selalu ikut (di luar batas MaxNative), di belakang yang dari playlist.
-            val extraSources = extras
+            val extraAll = extras
                 .filterNot { urlBelongsToOther(name, it.url) }
-                .map { withHostHeaders(LiveSource(url = it.url, referrer = it.referrer)) }
-                .filter { extra -> natives.none { it.url == extra.url } }
-            val sources = natives + extraSources + webSources
+                .map { it to withHostHeaders(LiveSource(url = it.url, referrer = it.referrer)) }
+                .filter { (_, extra) -> natives.none { it.url == extra.url } }
+            // Tambahan bertanda first = true ke DEPAN (urutan dari config), sisanya di belakang playlist.
+            val extraFirst = extraAll.filter { it.first.first }.map { it.second }
+            val extraSources = extraAll.filterNot { it.first.first }.map { it.second }
+            val sources = extraFirst + natives + extraSources + webSources
             if (sources.isEmpty()) continue
 
             val best = list.maxByOrNull { c -> c.sources.maxOf { it.quality } }
