@@ -74,6 +74,21 @@ internal object LiveHls {
     fun whyNotLive(client: OkHttpClient, url: String, referrer: String?, userAgent: String?, cookie: String?): String? =
         probe(client, url, referrer, userAgent, cookie).why
 
+    /**
+     * Tebakan tinggi gambar dari alamat kalau playlist gak nyebut RESOLUTION (playlist media langsung):
+     * "720p" di alamat, atau bitrate avc1_NNNN (>=1,4 Mbps ~ 720, >=700 kbps ~ 480, di bawah itu ~ 360).
+     */
+    fun guessHeight(url: String): Int {
+        Regex("""(\d{3,4})p""", RegexOption.IGNORE_CASE).find(url)?.groupValues?.get(1)?.toIntOrNull()
+            ?.takeIf { it in 240..2160 }?.let { return it }
+        val bitrate = Regex("""avc1_(\d+)""").find(url)?.groupValues?.get(1)?.toLongOrNull() ?: return 0
+        return when {
+            bitrate >= 1_400_000 -> 720
+            bitrate >= 700_000 -> 480
+            else -> 360
+        }
+    }
+
     private val resolutionRegex = Regex("""RESOLUTION=\d+x(\d+)""", RegexOption.IGNORE_CASE)
 
     private fun maxHeight(master: String): Int =

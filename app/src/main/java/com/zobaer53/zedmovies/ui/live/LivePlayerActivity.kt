@@ -310,7 +310,11 @@ class LivePlayerActivity : ComponentActivity() {
         results[k] = ok
         if (ok) {
             result.resolvedUrl?.let { resolvedUrls[idx] = it }
-            heights[idx] = if (result.height > 0) result.height else sources[idx].quality
+            heights[idx] = when {
+                result.height > 0 -> result.height
+                sources[idx].quality > 0 -> sources[idx].quality
+                else -> LiveHls.guessHeight(sources[idx].url)
+            }
         } else {
             dead.add(idx)
             failReasons[idx] = result.why!!
@@ -343,8 +347,11 @@ class LivePlayerActivity : ComponentActivity() {
                 }
                 return
             }
-            val pool = preferredLive.ifEmpty { live }
-            val best = pool.maxByOrNull { heights[candidates[it]] ?: 0 } ?: pool.first()
+            // Resolusi paling tinggi menang; kalau sama tinggi, host andalan didahulukan, lalu yang paling depan.
+            val topHeight = live.maxOf { heights[candidates[it]] ?: 0 }
+            val top = live.filter { (heights[candidates[it]] ?: 0) >= topHeight }
+            val pool = top.filter { it in preferredLive }.ifEmpty { top }
+            val best = pool.first()
             probeId++
             startSource(candidates[best])
             return

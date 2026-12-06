@@ -1,5 +1,5 @@
-MNCTV sekarang diutamakan dari server RCTI+ (kayak GTV), iNews jadi cadangan.
-iNews ditambah sumber RCTI+ yang lebih tajam (HD) dan didahulukan, yang burik jadi cadangan.
-Layar hitam SCTV/ANTV diganti pesan jelas plus daftar alasan gagal tiap sumber (screenshot aja).
-Alasan gagal sekarang kebawa dari pemutar ke halaman web, jadi gak ada lagi yang hilang.
-Halaman web yang kebuka tapi gak ada videonya ketahuan dalam 12 detik, gak layar item terus.
+SCTV dan ANTV ganti sumber: Vidio dibuang, diganti server HLS Vision+ yang didahulukan.
+MNCTV ditambah alamat RCTI+ kualitas 1,5 Mbps (HD) dari playlist publik.
+Pemilihan sumber: yang paling tajam menang dulu, host RCTI+ cuma menang kalau sama tajam.
+Resolusi sumber yang gak disebut playlist sekarang ditebak dari alamat (720p, bitrate).
+Alasan gagal per sumber kebawa ke layar akhir, gak ada lagi layar hitam tanpa penjelasan.

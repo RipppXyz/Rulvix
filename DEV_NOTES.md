@@ -83,3 +83,8 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - `LiveWebActivity`: setelah mode video-doang, 12 dtk kemudian dicek ada video main atau nggak (`CheckVideoScript`); kalau nggak, pesan + alasan, bukan layar hitam.
 - `RulvixConfig.PREFERRED_HOSTS`: host andalan per channel (MNCTV -> rctiplus.id). `ExtraStream.first = true` = ditaruh di depan stream playlist.
 - Alamat rctiplus.id baru (MNCTV, iNews) dari playlist publik, BELUM dites.
+
+## v23 (Live TV)
+- Vidio dibuang dari SCTV/ANTV (EXTRA_STREAMS dan WEB_CHANNELS); VidioLive.kt masih ada tapi gak dipakai config. Diganti `visionplus-stream.visionplus.id` (alamat dari massatrum/iptv, BELUM dites).
+- `PREFERRED_HOSTS` jadi lunak: resolusi menang dulu, host andalan cuma buat seri. `LiveHls.guessHeight()` nebak tinggi dari alamat kalau playlist gak ngasih RESOLUTION.
+- DoH (DNS lewat HTTPS) sempat dipertimbangkan buat "server gak ketemu", gak dipasang: belum ada bukti itu masalah DNS, dan butuh dependency baru yang gak bisa dites dari sini.

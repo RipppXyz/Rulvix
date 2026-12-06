@@ -69,12 +69,10 @@ object RulvixConfig {
             "Kompas TV",
             "https://www.youtube.com/embed/live_stream?channel=UC5BMIWZe9isJXLZZWPWvBlg&autoplay=1&mute=1&rel=0"
         ),
-        // SCTV: situs resmi dulu, lalu Vidio (id 204, sering cuma nampilin beranda), terakhir halaman live
-        // di situs Trans Media. Halaman terakhir yang tampil kalau gak ada .m3u8 yang ketangkep.
+        // SCTV: situs resmi dulu, lalu halaman live di situs Trans Media (Vidio dibuang: cuma nampilin beranda/layar item).
         WebChannel(
             "SCTV",
             "https://www.sctv.co.id/live-streaming/",
-            "https://www.vidio.com/live/204-sctv",
             "https://www.transtv.co.id/live/streaming-tv/sctv"
         ),
         // ANTV dan Indosiar: stream playlist-nya mati (server gak ketemu), jadi lewat halaman live situs
@@ -98,17 +96,18 @@ object RulvixConfig {
      */
     val EXTRA_STREAMS = listOf(
         ExtraStream("SCTV", "https://cdn-livetv1.metube.id/hls/sctv_480/index.m3u8"),
-        ExtraStream("ANTV", "https://live.cdn.vidio.com/stream/ANTV/playlist.m3u8"),
         ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8"),
-        // Halaman live Vidio (nomor channel di alamatnya). Alamat HLS bertoken diminta ulang tiap mau diputar,
-        // lihat VidioLive.kt. Kalau gagal, alasannya (butuh login / DRM / API berubah) tampil di layar error.
-        ExtraStream("SCTV", "https://www.vidio.com/live/204-sctv"),
-        ExtraStream("ANTV", "https://www.vidio.com/live/782-antv"),
+        // SCTV dan ANTV lewat server HLS Vision+ (playlist induk, isinya beberapa kualitas, pemutar milih yang
+        // paling tajam). Alamat dari playlist publik (massatrum/iptv), belum bisa dites dari sini: yang mati dilewat.
+        ExtraStream("SCTV", "https://visionplus-stream.visionplus.id/live/eds/SCTV-intel/sa_hls/SCTV-intel.m3u8", first = true),
+        ExtraStream("ANTV", "https://visionplus-stream.visionplus.id/live/eds/ANTV-radeon/sa_hls/ANTV-radeon.m3u8", first = true),
 
         // MNCTV dan iNews lewat server RCTI+ (sama kayak GTV), ditaruh PALING DEPAN. Alamat dari playlist publik
         // (belum bisa dites dari sini, yang mati otomatis dilewat). Yang berakhiran "_fta.m3u8" itu playlist induk
         // (isi beberapa kualitas), pemutar milih yang paling tajam; "_720p" dan "avc1_1537200" kualitas sedang-tinggi.
         // Header Referer/User-Agent RCTI+ ngikut HOST_HEADERS di bawah.
+        ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=7-mp4a_64000_eng=2.m3u8", first = true),
+        ExtraStream("MNCTV", "https://live.unregister.xyz/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=6-mp4a_64000_eng=2.m3u8", first = true),
         ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta.m3u8", first = true),
         ExtraStream("MNCTV", "https://live.rctiplus.id/rctiplus/mnctv_720p.m3u8", first = true),
         ExtraStream("MNCTV", "https://livetv01.rctiplus.id/live/eds/MNCTV_2021/live_fta/MNCTV_2021-avc1_800000=6-mp4a_96000=2.m3u8"),
@@ -120,9 +119,9 @@ object RulvixConfig {
     )
 
     /**
-     * Host andalan per channel (kunci channel -> potongan alamat). Kalau ada sumber dari host ini yang hidup,
-     * cuma itu yang dipilih (yang resolusinya paling tinggi di antara mereka); kalau semuanya mati, baru
-     * sumber lain. Contoh: MNCTV diutamakan dari server RCTI+, iNews jadi cadangan kalau RCTI+ mati.
+     * Host andalan per channel (kunci channel -> potongan alamat). Resolusi tetap yang utama: sumber paling
+     * tajam menang; kalau ada yang sama tajam, yang dari host andalan didahulukan. Jadi host andalan yang
+     * burik gak ngalahin sumber lain yang HD.
      */
     val PREFERRED_HOSTS = mapOf(
         "mnctv" to listOf("rctiplus.id")
