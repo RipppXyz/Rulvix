@@ -1,10 +1,10 @@
+Daftar channel TV gak muter lama lagi: tiap playlist dibatasi 10 detik, yang lambat dilewat.
 Channel TV start jauh lebih cepat: semua stream dicek barengan, yang hidup langsung diputar, gak ada lagi pindah-pindah sumber satu per satu.
 Sumber yang terakhir berhasil diingat, jadi buka channel yang sama berikutnya langsung ke situ.
 Layar nyiapin channel sekarang landscape dan sama kayak pemutarnya (hitam, spinner, badge LIVE).
 Ada tombol X di pojok kanan atas pemutar channel buat keluar beneran.
 Tombol Play/Suara di mode cadangan web dihapus, tampilannya bersih video doang.
 Channel yang nyasar (misal Indosiar muter Moji) dicegah: stream yang alamatnya nyebut channel lain ditolak.
-Sumber channel ditambah: playlist baru dan YouTube Live resmi Kompas TV.
 Catatan update dirapihin: maksimal 12 poin, dan gak nampilin catatan lama kalau rilis ini gak ngisi yang baru.
 Alamat situs film pindah ke framextv.fun.
 Cek update lebih tahan: kalau API GitHub lagi kena batas, otomatis pakai jalur cadangan.

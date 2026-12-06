@@ -33,7 +33,6 @@ object RulvixConfig {
         PlaylistSource("https://raw.githubusercontent.com/mikahoy045/iptv-id/main/tv_indonesia.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/awaluwalakhiru/IPTV-INDONESIA/main/idwork.m3u"),
         PlaylistSource("https://mgi24.github.io/tvdigital/idwork.m3u"),
-        PlaylistSource("https://raw.githubusercontent.com/dhasap/dhanytv/main/dhanytv.m3u", groupContains = "Indonesia"),
         PlaylistSource("https://raw.githubusercontent.com/null2264/ziTV/master/iptv.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/riotryulianto/iptv-playlists/main/playlist.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/frostfire1/IPTV-INDONESIA/main/Channel_indo.m3u"),

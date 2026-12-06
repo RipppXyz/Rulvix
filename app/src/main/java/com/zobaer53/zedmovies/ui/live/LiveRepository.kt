@@ -32,8 +32,11 @@ class LiveRepository @Inject constructor(
 ) {
     private val client by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            // Batas TOTAL per playlist. Tanpa ini satu server yang lambat atau playlist raksasa
+            // bisa nahan seluruh daftar channel muter terus (semua playlist ditunggu barengan).
+            .callTimeout(DownloadBudgetSeconds, TimeUnit.SECONDS)
             .build()
     }
 
@@ -119,6 +122,9 @@ class LiveRepository @Inject constructor(
 
     private companion object {
         const val WebGroup = "Via situs web"
+
+        /** Waktu maksimal (detik) buat satu playlist; daftar channel paling lama muncul setelah ini. */
+        const val DownloadBudgetSeconds = 10L
 
         /** Maksimal stream langsung yang disimpan per channel sebagai cadangan satu sama lain. */
         const val MaxNative = 5

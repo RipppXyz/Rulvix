@@ -230,7 +230,11 @@ class LiveWebActivity : ComponentActivity() {
     /** Halaman gagal dimuat sama sekali (offline, diblok): langsung coba sumber berikutnya. */
     private fun onPageFailed() {
         if (handedOff || isFinishing) return
-        if (!openNextSource()) status.text = "Siaran $channelName lagi nggak bisa dibuka."
+        if (!openNextSource()) {
+            // Sumber terakhir juga gagal: berhenti muter, kasih tahu. Tombol X di kanan atas buat keluar.
+            progress.visibility = View.GONE
+            status.text = "Siaran $channelName lagi nggak bisa dibuka. Cek internet, atau coba channel lain."
+        }
     }
 
     private fun openNextSource(): Boolean {
