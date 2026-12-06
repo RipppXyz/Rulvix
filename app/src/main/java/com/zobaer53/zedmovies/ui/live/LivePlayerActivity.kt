@@ -49,6 +49,10 @@ class LivePlayerActivity : ComponentActivity() {
     private lateinit var playerView: PlayerView
     private lateinit var errorView: TextView
     private lateinit var loadingView: View
+    private lateinit var loadingText: TextView
+
+    /** Keterangan di layar tunggu: lagi ngecek / lagi muter sumber berapa. */
+    private var loadingNote = "Nyambungin siaran..."
     private val handler = Handler(Looper.getMainLooper())
 
     private var channelName = ""
@@ -142,11 +146,12 @@ class LivePlayerActivity : ComponentActivity() {
             setBackgroundColor(Color.BLACK)
             addView(ProgressBar(this@LivePlayerActivity).apply { isIndeterminate = true }, LinearLayout.LayoutParams(96, 96))
             addView(TextView(this@LivePlayerActivity).apply {
-                text = "Nyambungin siaran..."
+                text = loadingNote
                 setTextColor(Color.WHITE)
-                textSize = 13f
+                textSize = 12f
                 gravity = Gravity.CENTER
                 setPadding(48, 24, 48, 0)
+                loadingText = this
             })
         }
         // Tombol keluar di pojok kanan atas, selalu kelihatan (keluar beneran, bukan mini player).
@@ -319,6 +324,8 @@ class LivePlayerActivity : ComponentActivity() {
             dead.add(idx)
             failReasons[idx] = result.why!!
         }
+        loadingNote = "Ngecek sumber... ${results.count { it != null }}/${results.size} selesai"
+        refreshLoadingText()
         decide(id, candidates, results, force = false)
     }
 
@@ -385,8 +392,17 @@ class LivePlayerActivity : ComponentActivity() {
         return result
     }
 
+    /** Layar tunggu: keterangan + daftar sumber yang udah gagal (alasannya), biar kelihatan kenapa lama. */
+    private fun refreshLoadingText() {
+        val failed = if (failReasons.isEmpty()) "" else
+            "\n\n" + failDetail(sources, failReasons.entries.toList().takeLast(8).associate { it.key to it.value })
+        loadingText.text = loadingNote + failed
+    }
+
     private fun startSource(index: Int) {
         sourceIndex = index
+        loadingNote = "Muter sumber ${index + 1}/${sources.size}..."
+        refreshLoadingText()
         updateBadge()
         val source = sources[index]
         rememberUrl = source.url
@@ -543,6 +559,7 @@ class LivePlayerActivity : ComponentActivity() {
         handler.removeCallbacks(startTimeout)
         dead.add(sourceIndex)
         releasePlayer()
+        refreshLoadingText()
         // Lanjut ke sumber hidup mana pun yang belum dicoba (bukan cuma yang di belakang nomor ini).
         val next = sources.indices.firstOrNull { it !in dead }
         if (next != null) {

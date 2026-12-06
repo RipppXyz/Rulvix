@@ -92,3 +92,8 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 ## v24 (Live TV)
 - Playlist mikahoy045/iptv-id (sudah di PLAYLISTS): RCTI, GTV, MNCTV semuanya `https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=<nama>` dengan Referer `https://m.rctiplus.com/`. iNews di playlist itu cuma `live.i-news.tv/hls/stream.m3u8`. v24 nambah beetv `ch=mnctv` dan `ch=inews` di depan (EXTRA_STREAMS, first = true). Salinan playlist yang kubaca bertanggal 2026-09-29, BELUM dites.
 - Dialog skip: daftar alasan gagal sumber lain. LiveWebActivity: kalau player di iframe, catatan kecil di bawah layar.
+
+## v25 (Live TV)
+- Hasil tes user (v24): MNCTV sumber 1-7 gagal: vcdn2/live.rctiplus.id, live.unregister.xyz, cdn-livetv5.metube.id = "server gak ketemu" (host mati), beetv.my.id = HTTP 404, livetv01.rctiplus.id = timeout. Yang main cuma halaman inews.id (burik). SCTV: fikrulmkc "gak ketemu", op-flashcon-digdayahd-1.dens.tv HTTP 404, 203.77.246.2:443 SSL read error. Vision+ (sumber 1) belum ada hasil (kayaknya masih nunggu cek).
+- v25: dead hosts dibuang; Vision+ master + varian 2,5 Mbps ditambah (MNCTV, iNews, SCTV, ANTV); NATIVE_PROBE_TIMEOUT 6 -> 10; layar tunggu nunjukin progres + alasan gagal (`refreshLoadingText`); LiveWebActivity ngumpulin kandidat stream 1,5 dtk lalu milih skor tertinggi (`Candidate`).
+- Alamat Vision+ dari playlist publik tahun 2021-2026 campur: BELUM TERBUKTI hidup.

@@ -95,33 +95,20 @@ object RulvixConfig {
      * cukup kalau nemu alamat .m3u8 yang jalan. Alamat yang mati otomatis dilewat.
      */
     val EXTRA_STREAMS = listOf(
-        ExtraStream("SCTV", "https://cdn-livetv1.metube.id/hls/sctv_480/index.m3u8"),
         ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8"),
-        // SCTV dan ANTV lewat server HLS Vision+ (playlist induk, isinya beberapa kualitas, pemutar milih yang
-        // paling tajam). Alamat dari playlist publik (massatrum/iptv), belum bisa dites dari sini: yang mati dilewat.
+        // Server HLS Vision+ (alamat dari beberapa playlist publik; tahunnya beda-beda, jadi BELUM TENTU hidup:
+        // yang mati dilewat, alasannya kelihatan di layar tunggu). "Playlist induk" isinya beberapa kualitas,
+        // pemutar milih yang paling tajam; yang "avc1_2499968" itu langsung versi 2,5 Mbps (HD).
         ExtraStream("SCTV", "https://visionplus-stream.visionplus.id/live/eds/SCTV-intel/sa_hls/SCTV-intel.m3u8", first = true),
+        ExtraStream("SCTV", "https://visionplus-stream.visionplus.id/live/eds/SCTV-intel/sa_hls/SCTV-intel-avc1_2499968=6-mp4a_98800_eng=3.m3u8", first = true),
         ExtraStream("ANTV", "https://visionplus-stream.visionplus.id/live/eds/ANTV-radeon/sa_hls/ANTV-radeon.m3u8", first = true),
-        // Proxy UseeTV (alamat SCTV dari playlist publik; ANTV nebak pola namanya, mati ya dilewat).
-        ExtraStream("SCTV", "https://fikrulmkc.my.id/bagus/usee-sctv.m3u8", first = true),
-        ExtraStream("ANTV", "https://fikrulmkc.my.id/bagus/usee-antv.m3u8", first = true),
-
-        // MNCTV dan iNews lewat server RCTI+ (sama kayak GTV), ditaruh PALING DEPAN. Alamat dari playlist publik
-        // (belum bisa dites dari sini, yang mati otomatis dilewat). Yang berakhiran "_fta.m3u8" itu playlist induk
-        // (isi beberapa kualitas), pemutar milih yang paling tajam; "_720p" dan "avc1_1537200" kualitas sedang-tinggi.
-        // Header Referer/User-Agent RCTI+ ngikut HOST_HEADERS di bawah.
-        // Satu situs buat satu grup MNC: RCTI, GTV, MNCTV (dan iNews) di playlist publik semuanya lewat beetv.my.id
-        // dengan Referer m.rctiplus.com. Jadi MNCTV dan iNews didahulukan dari sini, sama kayak RCTI dan GTV.
-        ExtraStream("MNCTV", "https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=mnctv", referrer = "https://m.rctiplus.com/", first = true),
-        ExtraStream("iNews", "https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=inews", referrer = "https://m.rctiplus.com/", first = true),
-        ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=7-mp4a_64000_eng=2.m3u8", first = true),
-        ExtraStream("MNCTV", "https://live.unregister.xyz/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=6-mp4a_64000_eng=2.m3u8", first = true),
-        ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta.m3u8", first = true),
-        ExtraStream("MNCTV", "https://live.rctiplus.id/rctiplus/mnctv_720p.m3u8", first = true),
+        ExtraStream("ANTV", "https://visionplus-stream.visionplus.id/live/eds/ANTV-radeon/sa_hls/ANTV-radeon-avc1_1000000=5-mp4a_98800_eng=6.m3u8", first = true),
+        ExtraStream("MNCTV", "https://visionplus-stream.visionplus.id/live/eds/MNCTV-Merdeka/sa_hls/MNCTV-Merdeka.m3u8", first = true),
+        ExtraStream("MNCTV", "https://visionplus-stream.visionplus.id/live/eds/MNCTV-Merdeka/sa_hls/MNCTV-Merdeka-avc1_2499968=7-mp4a_98800_eng=3.m3u8", first = true),
+        ExtraStream("iNews", "https://visionplus-stream.visionplus.id/live/eds/InewsTV-Agustus/sa_hls/InewsTV-Agustus.m3u8", first = true),
+        // Hasil tes v24 di HP: vcdn2/live.rctiplus.id, live.unregister.xyz, fikrulmkc.my.id, cdn-livetv5.metube.id
+        // "server gak ketemu" (hostnya udah gak ada), beetv.my.id HTTP 404. Semuanya dibuang dari sini.
         ExtraStream("MNCTV", "https://livetv01.rctiplus.id/live/eds/MNCTV_2021/live_fta/MNCTV_2021-avc1_800000=6-mp4a_96000=2.m3u8"),
-        // iNews: versi 1.5 Mbps (HD) didahulukan, 800 kbps (yang burik) cuma cadangan.
-        ExtraStream("iNews", "https://vcdn2.rctiplus.id/live/eds/inews_fta/live_fta/inews_fta.m3u8", first = true),
-        ExtraStream("iNews", "https://vcdn2.rctiplus.id/live/eds/inews_fta/live_fta/inews_fta-avc1_1537200=6-mp4a_64000_eng=2.m3u8", first = true),
-        ExtraStream("iNews", "https://live.rctiplus.id/rctiplus/inews_720p.m3u8", first = true),
         ExtraStream("iNews", "https://livetv01.rctiplus.id/live/eds/INEWS_2021/live_fta/INEWS_2021-avc1_800000=8-mp4a_96000=2.m3u8")
     )
 
@@ -131,8 +118,8 @@ object RulvixConfig {
      * burik gak ngalahin sumber lain yang HD.
      */
     val PREFERRED_HOSTS = mapOf(
-        "mnctv" to listOf("beetv.my.id", "rctiplus.id"),
-        "inews" to listOf("beetv.my.id", "rctiplus.id")
+        "mnctv" to listOf("visionplus.id", "rctiplus.id"),
+        "inews" to listOf("visionplus.id", "rctiplus.id")
     )
 
     /**
@@ -185,7 +172,7 @@ object RulvixConfig {
      * Playlist induk butuh 2 permintaan berurutan (induk lalu kualitasnya) dan semua cek jalan barengan di data HP,
      * jadi 3 detik kelamaan bikin stream yang sebenernya hidup ikut dianggap mati.
      */
-    const val NATIVE_PROBE_TIMEOUT_SECONDS = 6L
+    const val NATIVE_PROBE_TIMEOUT_SECONDS = 10L
 
     /** Stream yang lolos cek tapi gak mulai main dalam waktu segini (detik), lanjut ke sumber berikutnya. */
     const val NATIVE_START_TIMEOUT_SECONDS = 8L

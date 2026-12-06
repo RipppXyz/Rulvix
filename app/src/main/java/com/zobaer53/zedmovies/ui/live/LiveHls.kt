@@ -40,7 +40,7 @@ internal object LiveHls {
     }
 
     /** Hasil cek sebuah sumber: [why] null = siaran langsung sehat; [height] = resolusi tertinggi (0 kalau gak disebut). */
-    class LiveProbe(val why: String?, val height: Int, val resolvedUrl: String? = null)
+    class LiveProbe(val why: String?, val height: Int, val resolvedUrl: String? = null, val master: Boolean = false)
 
     /**
      * Cek apakah alamat HLS itu siaran langsung, sekalian baca resolusi tertinggi dari playlist induk
@@ -53,8 +53,8 @@ internal object LiveHls {
             text.contains("#EXT-X-STREAM-INF") -> {
                 val height = maxHeight(text)
                 val variant = firstVariant(text)
-                if (variant == null || isLiveMedia(fetch(client, resolve(url, variant), referrer, userAgent, cookie))) LiveProbe(null, height)
-                else LiveProbe("video biasa, bukan siaran langsung", height)
+                if (variant == null || isLiveMedia(fetch(client, resolve(url, variant), referrer, userAgent, cookie))) LiveProbe(null, height, null, true)
+                else LiveProbe("video biasa, bukan siaran langsung", height, null, true)
             }
             isLiveMedia(text) -> LiveProbe(null, 0)
             else -> LiveProbe("video biasa, bukan siaran langsung", 0)

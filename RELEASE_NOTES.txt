@@ -1,4 +1,4 @@
-MNCTV dan iNews didahulukan dari beetv.my.id, situs yang sama dipakai RCTI dan GTV.
-SCTV dan ANTV ditambah sumber UseeTV dan Vision+, Vidio sudah dibuang.
-Dialog skip sekarang nunjukin alasan gagal sumber lain, buat diagnosa (screenshot aja).
-Halaman web yang pemutarnya di iframe dan masih hitam dikasih catatan, bukan layar hitam kosong.
+Sumber mati hasil tes (rctiplus lama, beetv, fikrulmkc, metube) dibuang, diganti server Vision+ HD (MNCTV, iNews, SCTV, ANTV).
+Layar tunggu sekarang nunjukin progres ngecek sumber dan alasan gagal tiap sumber secara langsung.
+Waktu cek sumber dinaikin jadi 10 detik biar server yang lambat gak ikut dianggap mati.
+Channel dari halaman web (MNCTV via inews) sekarang milih stream yang paling tajam, bukan yang kebetulan nyampe duluan.

@@ -105,7 +105,7 @@ class LiveWebActivity : ComponentActivity() {
         val client = LiveWebClient(
             allowedBases = allowedBases(url),
             accept = { address -> !urlBelongsToOther(channelName, address) },
-            onStream = ::onStreamFound,
+            onStream = ::onStreamCandidate,
             onPageDone = ::onPageDone,
             onPageFailed = ::onPageFailed,
             onRendererGone = { finish() }
@@ -228,7 +228,29 @@ class LiveWebActivity : ComponentActivity() {
         webView?.evaluateJavascript("(function(){$script})()", null)
     }
 
-    /** Stream video ketemu: lempar ke pemutar native dan tutup layar tunggu ini. */
+    /** Satu stream yang lolos cek: [score] = tebakan ketajaman (resolusi x10, +5 kalau playlist induk), [seq] = urutan diminta halaman. */
+    private class Candidate(val url: String, val headers: Map<String, String>, val score: Int, val seq: Int)
+
+    private val candidates = ArrayList<Candidate>()
+
+    /**
+     * Halaman sering minta beberapa playlist (induk dulu, lalu satu kualitas yang biasanya paling rendah).
+     * Jangan ambil yang kebetulan menang balapan: kumpulin sebentar, lalu pilih yang paling tajam
+     * (seri = yang diminta paling awal, biasanya playlist induk).
+     */
+    private fun onStreamCandidate(streamUrl: String, headers: Map<String, String>, score: Int, seq: Int) {
+        if (handedOff || isFinishing) return
+        candidates.add(Candidate(streamUrl, headers, score, seq))
+        if (candidates.size == 1) handler.postDelayed(::pickCandidate, 1_500L)
+    }
+
+    private fun pickCandidate() {
+        if (handedOff || isFinishing) return
+        val best = candidates.maxWithOrNull(compareBy<Candidate> { it.score }.thenByDescending { it.seq }) ?: return
+        onStreamFound(best.url, best.headers)
+    }
+
+    /** Stream video dipilih: lempar ke pemutar native dan tutup layar tunggu ini. */
     private fun onStreamFound(streamUrl: String, headers: Map<String, String>) {
         if (handedOff || isFinishing) return
         handedOff = true
@@ -268,6 +290,11 @@ class LiveWebActivity : ComponentActivity() {
         // Lagi di background: Android ngelarang buka layar dari sana, tunggu balik dulu.
         if (!foreground) {
             handler.postDelayed(::onSniffTimeout, 3_000L)
+            return
+        }
+        // Ada kandidat yang lagi nunggu dipilih: pakai itu, jangan pindah sumber.
+        if (candidates.isNotEmpty()) {
+            pickCandidate()
             return
         }
         failReasons[sourceIndex] = "halaman web: gak ada stream siaran dalam ${RulvixConfig.WEB_SNIFF_TIMEOUT_SECONDS} dtk"
@@ -418,7 +445,7 @@ class LiveWebActivity : ComponentActivity() {
     private class LiveWebClient(
         private val allowedBases: Set<String>,
         private val accept: (String) -> Boolean,
-        private val onStream: (String, Map<String, String>) -> Unit,
+        private val onStream: (String, Map<String, String>, Int, Int) -> Unit,
         private val onPageDone: () -> Unit,
         private val onPageFailed: () -> Unit,
         private val onRendererGone: () -> Unit
@@ -429,6 +456,7 @@ class LiveWebActivity : ComponentActivity() {
         @Volatile var fallbackAgent: String? = null
         @Volatile var fallbackReferrer: String? = null
         private val checked: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        private val seqCounter = java.util.concurrent.atomic.AtomicInteger()
         private val checkClient = okhttp3.OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
 
         override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
@@ -444,13 +472,19 @@ class LiveWebActivity : ComponentActivity() {
                 if (request.url.path.orEmpty().lowercase().endsWith(".m3u8") && !looksLikeAd(address) && accept(address)) {
                     // Satu alamat dicek sekali. Iklan video (VOD) dibuang, siaran langsung diteruskan ke pemutar.
                     if (checked.add(address)) {
+                        val seq = seqCounter.incrementAndGet()
                         val headers = HashMap(request.requestHeaders)
                         val cookie = CookieManager.getInstance().getCookie(address)
                         val agent = headers["User-Agent"] ?: headers["user-agent"] ?: fallbackAgent
                         val referrer = headers["Referer"] ?: headers["referer"] ?: fallbackReferrer
                         Thread {
-                            if (LiveHls.isLive(checkClient, address, referrer, agent, cookie, allowOnError = true)) {
-                                main.post { onStream(address, headers) }
+                            val p = LiveHls.probe(checkClient, address, referrer, agent, cookie)
+                            // Video biasa (iklan) dibuang; gagal cek karena jaringan/header tetap dianggap hidup (kayak sebelumnya).
+                            val notLive = p.why == "bukan playlist HLS" || p.why == "video biasa, bukan siaran langsung"
+                            if (!notLive) {
+                                val height = if (p.height > 0) p.height else LiveHls.guessHeight(address)
+                                val score = height * 10 + if (p.master) 5 else 0
+                                main.post { onStream(address, headers, score, seq) }
                             }
                         }.start()
                     }
