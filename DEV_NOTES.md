@@ -88,3 +88,7 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Vidio dibuang dari SCTV/ANTV (EXTRA_STREAMS dan WEB_CHANNELS); VidioLive.kt masih ada tapi gak dipakai config. Diganti `visionplus-stream.visionplus.id` (alamat dari massatrum/iptv, BELUM dites).
 - `PREFERRED_HOSTS` jadi lunak: resolusi menang dulu, host andalan cuma buat seri. `LiveHls.guessHeight()` nebak tinggi dari alamat kalau playlist gak ngasih RESOLUTION.
 - DoH (DNS lewat HTTPS) sempat dipertimbangkan buat "server gak ketemu", gak dipasang: belum ada bukti itu masalah DNS, dan butuh dependency baru yang gak bisa dites dari sini.
+
+## v24 (Live TV)
+- Playlist mikahoy045/iptv-id (sudah di PLAYLISTS): RCTI, GTV, MNCTV semuanya `https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=<nama>` dengan Referer `https://m.rctiplus.com/`. iNews di playlist itu cuma `live.i-news.tv/hls/stream.m3u8`. v24 nambah beetv `ch=mnctv` dan `ch=inews` di depan (EXTRA_STREAMS, first = true). Salinan playlist yang kubaca bertanggal 2026-09-29, BELUM dites.
+- Dialog skip: daftar alasan gagal sumber lain. LiveWebActivity: kalau player di iframe, catatan kecil di bawah layar.

@@ -430,10 +430,13 @@ class LivePlayerActivity : ComponentActivity() {
         }
         val note = TextView(this).apply {
             val host = sources.getOrNull(sourceIndex)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
+            // Sumber lain yang gagal dites (alasannya): buat diagnosa, screenshot dialog ini.
+            val failed = if (failReasons.isEmpty()) "" else
+                "\n\nSumber lain yang gagal:\n" + failDetail(sources, failReasons.filterKeys { it != sourceIndex }.entries.take(8).associate { it.key to it.value })
             text = "Kalau lanjut, sumber ini gak bakal dipakai lagi buat $channelName." +
-                if (host != null) "\nAlamat: $host" else ""
+                (if (host != null) "\nAlamat: $host (sumber ${sourceIndex + 1}/${sources.size})" else "") + failed
             setTextColor(Color.parseColor("#999999"))
-            textSize = 12f
+            textSize = 11f
             setPadding(0, 0, 0, dp(14))
         }
         val cancel = TextView(this).apply {

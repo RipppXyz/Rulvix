@@ -101,11 +101,18 @@ object RulvixConfig {
         // paling tajam). Alamat dari playlist publik (massatrum/iptv), belum bisa dites dari sini: yang mati dilewat.
         ExtraStream("SCTV", "https://visionplus-stream.visionplus.id/live/eds/SCTV-intel/sa_hls/SCTV-intel.m3u8", first = true),
         ExtraStream("ANTV", "https://visionplus-stream.visionplus.id/live/eds/ANTV-radeon/sa_hls/ANTV-radeon.m3u8", first = true),
+        // Proxy UseeTV (alamat SCTV dari playlist publik; ANTV nebak pola namanya, mati ya dilewat).
+        ExtraStream("SCTV", "https://fikrulmkc.my.id/bagus/usee-sctv.m3u8", first = true),
+        ExtraStream("ANTV", "https://fikrulmkc.my.id/bagus/usee-antv.m3u8", first = true),
 
         // MNCTV dan iNews lewat server RCTI+ (sama kayak GTV), ditaruh PALING DEPAN. Alamat dari playlist publik
         // (belum bisa dites dari sini, yang mati otomatis dilewat). Yang berakhiran "_fta.m3u8" itu playlist induk
         // (isi beberapa kualitas), pemutar milih yang paling tajam; "_720p" dan "avc1_1537200" kualitas sedang-tinggi.
         // Header Referer/User-Agent RCTI+ ngikut HOST_HEADERS di bawah.
+        // Satu situs buat satu grup MNC: RCTI, GTV, MNCTV (dan iNews) di playlist publik semuanya lewat beetv.my.id
+        // dengan Referer m.rctiplus.com. Jadi MNCTV dan iNews didahulukan dari sini, sama kayak RCTI dan GTV.
+        ExtraStream("MNCTV", "https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=mnctv", referrer = "https://m.rctiplus.com/", first = true),
+        ExtraStream("iNews", "https://beetv.my.id/xstreamx/rctiplus.m3u8?ch=inews", referrer = "https://m.rctiplus.com/", first = true),
         ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=7-mp4a_64000_eng=2.m3u8", first = true),
         ExtraStream("MNCTV", "https://live.unregister.xyz/live/eds/mnctv_fta/live_fta/mnctv_fta-avc1_1537200=6-mp4a_64000_eng=2.m3u8", first = true),
         ExtraStream("MNCTV", "https://vcdn2.rctiplus.id/live/eds/mnctv_fta/live_fta/mnctv_fta.m3u8", first = true),
@@ -124,7 +131,8 @@ object RulvixConfig {
      * burik gak ngalahin sumber lain yang HD.
      */
     val PREFERRED_HOSTS = mapOf(
-        "mnctv" to listOf("rctiplus.id")
+        "mnctv" to listOf("beetv.my.id", "rctiplus.id"),
+        "inews" to listOf("beetv.my.id", "rctiplus.id")
     )
 
     /**

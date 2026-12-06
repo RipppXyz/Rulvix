@@ -310,11 +310,33 @@ class LiveWebActivity : ComponentActivity() {
         if (handedOff || isFinishing || customView != null) return
         webView?.evaluateJavascript(CheckVideoScript) { result ->
             if (handedOff || isFinishing) return@evaluateJavascript
-            if (result.orEmpty().contains("none")) {
+            val r = result.orEmpty()
+            if (r.contains("none")) {
                 failReasons[sourceIndex] = "halaman web kebuka tapi gak ada video yang main (butuh login / app?)"
                 showNoVideo()
+            } else if (r.contains("iframe")) {
+                // Player ada di dalam iframe: gak bisa dicek dari sini. Tampilin catatan kecil biar gak hitam tanpa penjelasan.
+                failReasons[sourceIndex] = "halaman web punya player di iframe, gak bisa dipastikan main"
+                showHint()
             }
         }
+    }
+
+    /** Catatan kecil di atas halaman (gak nutupin sentuhan): kalau layar tetap hitam, ini daftar alasan gagalnya. */
+    private fun showHint() {
+        if (isFinishing) return
+        val hint = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 11f
+            setPadding(24, 16, 24, 16)
+            setBackgroundColor(Color.parseColor("#B0000000"))
+            text = "Kalau layar tetap hitam, sumber ini gagal. Tekan skip, atau screenshot ini.\n" +
+                failDetail(sources, failReasons)
+            isClickable = false
+        }
+        root.addView(hint, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
+        ))
     }
 
     /** Semua sumber habis dan gak ada gambar: layar pesan dengan daftar alasan gagal per sumber (screenshot buat diagnosa). */
