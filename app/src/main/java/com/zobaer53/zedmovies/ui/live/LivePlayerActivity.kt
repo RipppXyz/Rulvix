@@ -314,9 +314,16 @@ class LivePlayerActivity : ComponentActivity() {
      * Cek sebelum diputar: server jawab dan isinya playlist HLS siaran LANGSUNG (bukan video biasa
      * kayak iklan atau promo yang diulang), lihat [LiveHls].
      */
-    private fun probeWhy(source: LiveSource): String? =
-        if (urlBelongsToOther(channelName, source.url)) "alamatnya nyebut channel lain"
-        else LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
+    private fun probeWhy(source: LiveSource): String? {
+        if (urlBelongsToOther(channelName, source.url)) return "alamatnya nyebut channel lain"
+        var why = LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
+        // DNS sering kedip sesaat di HP: coba sekali lagi biar stream yang sebenernya hidup gak ikut dibuang.
+        if (why == "server gak ketemu") {
+            Thread.sleep(400)
+            why = LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
+        }
+        return why
+    }
 
     private fun startSource(index: Int) {
         sourceIndex = index
@@ -360,7 +367,9 @@ class LivePlayerActivity : ComponentActivity() {
             setPadding(0, dp(10), 0, dp(6))
         }
         val note = TextView(this).apply {
-            text = "Kalau lanjut, sumber ini gak bakal dipakai lagi buat $channelName."
+            val host = sources.getOrNull(sourceIndex)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
+            text = "Kalau lanjut, sumber ini gak bakal dipakai lagi buat $channelName." +
+                if (host != null) "\nAlamat: $host" else ""
             setTextColor(Color.parseColor("#999999"))
             textSize = 12f
             setPadding(0, 0, 0, dp(14))
@@ -554,7 +563,7 @@ class LivePlayerActivity : ComponentActivity() {
         loadingView.visibility = View.GONE
         // Detail per sumber: kalau channel gagal terus, screenshot layar ini biar kelihatan sumber mana kenapa.
         if (failReasons.isNotEmpty()) {
-            val detail = failReasons.entries.joinToString("\n") { (i, why) ->
+            val detail = failReasons.toSortedMap().entries.joinToString("\n") { (i, why) ->
                 val host = sources.getOrNull(i)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
                 "${i + 1}. ${host ?: "sumber"}: $why"
             }

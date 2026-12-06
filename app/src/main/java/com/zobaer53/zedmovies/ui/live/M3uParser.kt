@@ -16,6 +16,7 @@ internal object M3uParser {
         var rawName: String? = null
         var logo: String? = null
         var group = ""
+        var tvgId = ""
         var referrer: String? = null
         var userAgent: String? = null
 
@@ -27,6 +28,7 @@ internal object M3uParser {
                     rawName = line.substringAfterLast(',', "").trim().ifBlank { attrs["tvg-name"].orEmpty() }
                     logo = attrs["tvg-logo"]?.takeIf { it.startsWith("https://") }
                     group = attrs["group-title"].orEmpty().substringBefore(';').trim()
+                    tvgId = attrs["tvg-id"].orEmpty()
                     referrer = null
                     userAgent = null
                 }
@@ -50,6 +52,7 @@ internal object M3uParser {
                     val path = streamUrl.substringBefore('?').lowercase()
                     val groupOk = groupContains == null || group.contains(groupContains, ignoreCase = true)
                     if (!title.isNullOrBlank() && streamUrl.startsWith("https://") && groupOk &&
+                        !isForeign(tvgId, group) &&
                         !path.endsWith(".mpd") && !isYoutube(streamUrl)
                     ) {
                         val clean = title.replace(bracketRegex, "").trim().ifBlank { title }
@@ -72,12 +75,36 @@ internal object M3uParser {
                     rawName = null
                     logo = null
                     group = ""
+                    tvgId = ""
                     referrer = null
                     userAgent = null
                 }
             }
         }
         return result
+    }
+
+    /** Kode negara di belakang tvg-id gaya iptv-org ("iNews.in@SD" = India). Cuma yang jelas luar negeri. */
+    private val foreignCodes = setOf(
+        "in", "iq", "pk", "bd", "lk", "np", "sa", "ae", "eg", "tr", "ir", "my", "sg", "ph", "th", "vn",
+        "cn", "hk", "tw", "jp", "kr", "us", "uk", "gb", "au", "ca", "de", "fr", "es", "it", "ru", "br", "mx"
+    )
+    private val foreignWords = listOf(
+        "india", "telugu", "tamil", "hindi", "malayalam", "kannada", "bengali", "marathi", "punjabi",
+        "urdu", "pakistan", "arab", "iraq", "saudi", "egypt", "turk", "persian", "iran"
+    )
+
+    /**
+     * Channel luar negeri yang namanya kebetulan sama (iNews Telugu, iNews Irak) bikin channel Indonesia
+     * muter siaran asing. Dibuang kalau tvg-id atau nama grupnya jelas nunjuk negara/bahasa lain.
+     * Grup yang nyebut Indonesia selalu lolos.
+     */
+    private fun isForeign(tvgId: String, group: String): Boolean {
+        val g = group.lowercase()
+        if (g.contains("indonesia") || group.contains("🇮🇩")) return false
+        val code = tvgId.substringBefore('@').substringAfterLast('.', "").lowercase()
+        if (code in foreignCodes) return true
+        return foreignWords.any { g.contains(it) }
     }
 
     private fun isYoutube(url: String): Boolean {

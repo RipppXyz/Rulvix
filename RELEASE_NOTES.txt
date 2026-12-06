@@ -1,4 +1,5 @@
-Sumber channel TV ditambah (dhanytv, diupdate otomatis tiap hari) buat nyari Indosiar, SCTV, dan ANTV yang hidup.
-Dialog skip sumber dirapihin: tombol BATAL sekarang gede dan merah, "Ya, skip" kecil. Biar gak salah pencet.
-Layar error channel TV nunjukin alasan tiap sumber gagal (timeout, error pemutar, bukan siaran langsung, dll).
-Cek stream sebelum diputar dilonggarin dari 3 ke 6 detik, biar stream yang hidup tapi agak lambat gak dianggap mati.
+ANTV, SCTV, dan Indosiar ditambah jalur lewat halaman live situs resmi/Trans Media (belum teruji, kalau item pakai tombol skip).
+RCTI, MNCTV, dan iNews ditambah satu jalur cadangan lagi tanpa ngubah sumber yang lama.
+iNews nyasar: channel luar negeri (India, Arab) yang namanya sama sekarang dibuang otomatis.
+Cadangan sumber tiap channel ditambah dari 5 jadi 8, DNS yang kedip dicoba sekali lagi.
+Dialog skip nunjukin alamat server sumber, tombol BATAL gede dan merah.

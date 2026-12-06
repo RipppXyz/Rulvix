@@ -95,6 +95,7 @@ class LiveRepository @Inject constructor(
             val name = web?.name ?: list.firstOrNull()?.name ?: extras.firstOrNull()?.name ?: continue
             val natives = list.flatMap { it.sources }
                 .filterNot { urlBelongsToOther(name, it.url) }
+                .filterNot { src -> RulvixConfig.BLOCKED_URL_PARTS.any { src.url.contains(it, ignoreCase = true) } }
                 .map(::withHostHeaders)
                 .distinctBy { it.url }
                 .sortedByDescending { it.quality }
@@ -146,7 +147,7 @@ class LiveRepository @Inject constructor(
         const val DownloadBudgetSeconds = 10L
 
         /** Maksimal stream langsung yang disimpan per channel sebagai cadangan satu sama lain. */
-        const val MaxNative = 5
+        const val MaxNative = 8
 
         val CacheMillis = TimeUnit.HOURS.toMillis(RulvixConfig.PLAYLIST_CACHE_HOURS)
     }

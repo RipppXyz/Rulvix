@@ -55,10 +55,10 @@ object RulvixConfig {
      */
     val WEB_CHANNELS = listOf(
         // Situs berita MNC (halaman cuma player). RCTI+ resmi gak dipakai: "hanya di app" dan dibatasi wilayah.
-        WebChannel("RCTI", inews("rcti")),
-        WebChannel("MNCTV", inews("mnctv")),
+        WebChannel("RCTI", inews("rcti"), "https://www.transtv.co.id/live/streaming-tv/rcti"),
+        WebChannel("MNCTV", inews("mnctv"), "https://www.transtv.co.id/live/streaming-tv/mnc"),
         WebChannel("GTV", inews("gtv")),
-        WebChannel("iNews", "https://tv.inews.id/streaming"),
+        WebChannel("iNews", "https://tv.inews.id/streaming", "https://www.transtv.co.id/live/streaming-tv/inews"),
         // Situs resmi Trans Media (Trans TV, Trans7, CNN Indonesia, CNBC Indonesia).
         WebChannel("Trans TV", "https://www.transtv.co.id/live"),
         WebChannel("Trans7", "https://www.transtv.co.id/live/trans7"),
@@ -69,11 +69,21 @@ object RulvixConfig {
             "Kompas TV",
             "https://www.youtube.com/embed/live_stream?channel=UC5BMIWZe9isJXLZZWPWvBlg&autoplay=1&mute=1&rel=0"
         ),
-        // Halaman live resmi SCTV di Vidio (id 204). Belum teruji di WebView: kalau item, tombol skip bisa dipakai.
-        WebChannel("SCTV", "https://www.vidio.com/live/204-sctv")
-        // Indosiar, Moji, ANTV, tvOne, dll: belum ada halaman web resmi yang aku tahu bisa diputar tanpa
-        // login/app, jadi cuma dari playlist. Punya halaman yang kamu tahu jalan? Tambah di sini:
-        // WebChannel("ANTV", "https://alamat-halaman-yang-jalan")
+        // SCTV: situs resmi dulu, lalu Vidio (id 204, sering cuma nampilin beranda), terakhir halaman live
+        // di situs Trans Media. Halaman terakhir yang tampil kalau gak ada .m3u8 yang ketangkep.
+        WebChannel(
+            "SCTV",
+            "https://www.sctv.co.id/live-streaming/",
+            "https://www.vidio.com/live/204-sctv",
+            "https://www.transtv.co.id/live/streaming-tv/sctv"
+        ),
+        // ANTV dan Indosiar: stream playlist-nya mati (server gak ketemu), jadi lewat halaman live situs
+        // Trans Media (daftar channel-nya publik) dan IndiHome TV. Belum teruji: kalau item, tombol skip bisa dipakai.
+        WebChannel("ANTV", "https://www.indihometv.com/livetv/antv", "https://www.transtv.co.id/live/streaming-tv/antv"),
+        WebChannel("Indosiar", "https://www.indihometv.com/livetv/indosiar", "https://www.transtv.co.id/live/streaming-tv/indosiar")
+        // tvOne, Moji, dll: belum ada halaman web yang aku tahu bisa diputar tanpa login/app, jadi cuma dari playlist.
+        // Punya halaman yang kamu tahu jalan? Tambah di sini:
+        // WebChannel("tvOne", "https://alamat-halaman-yang-jalan")
     )
 
     /**
@@ -86,6 +96,12 @@ object RulvixConfig {
         ExtraStream("ANTV", "https://live.cdn.vidio.com/stream/ANTV/playlist.m3u8"),
         ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8")
     )
+
+    /**
+     * Potongan alamat stream yang dibuang dari SEMUA channel (misal nama server yang ketahuan muter
+     * channel luar negeri). Alamat server tiap sumber kelihatan di dialog skip ("Alamat: ...").
+     */
+    val BLOCKED_URL_PARTS = listOf<String>()
 
     /**
      * Header wajib per server stream, dipakai kalau playlist-nya sendiri gak nyebut. Contoh dari
