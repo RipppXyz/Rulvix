@@ -39,29 +39,45 @@ internal object LiveHls {
         allowOnError
     }
 
+    /** Hasil cek sebuah sumber: [why] null = siaran langsung sehat; [height] = resolusi tertinggi (0 kalau gak disebut). */
+    class LiveProbe(val why: String?, val height: Int, val resolvedUrl: String? = null)
+
     /**
-     * Sama seperti [isLive] tapi balikin ALASAN kalau gagal (null = siaran langsung yang sehat).
-     * Dipakai buat nunjukin kenapa sebuah sumber dilewat di layar error pemutar.
+     * Cek apakah alamat HLS itu siaran langsung, sekalian baca resolusi tertinggi dari playlist induk
+     * (RESOLUTION=1280x720 -> 720) supaya pemutar bisa milih sumber yang gambarnya paling tajam.
      */
-    fun whyNotLive(client: OkHttpClient, url: String, referrer: String?, userAgent: String?, cookie: String?): String? = try {
+    fun probe(client: OkHttpClient, url: String, referrer: String?, userAgent: String?, cookie: String?): LiveProbe = try {
         val text = fetch(client, url, referrer, userAgent, cookie)
         when {
-            !text.contains("#EXTM3U") -> "bukan playlist HLS"
+            !text.contains("#EXTM3U") -> LiveProbe("bukan playlist HLS", 0)
             text.contains("#EXT-X-STREAM-INF") -> {
+                val height = maxHeight(text)
                 val variant = firstVariant(text)
-                if (variant == null || isLiveMedia(fetch(client, resolve(url, variant), referrer, userAgent, cookie))) null
-                else "video biasa, bukan siaran langsung"
+                if (variant == null || isLiveMedia(fetch(client, resolve(url, variant), referrer, userAgent, cookie))) LiveProbe(null, height)
+                else LiveProbe("video biasa, bukan siaran langsung", height)
             }
-            isLiveMedia(text) -> null
-            else -> "video biasa, bukan siaran langsung"
+            isLiveMedia(text) -> LiveProbe(null, 0)
+            else -> LiveProbe("video biasa, bukan siaran langsung", 0)
         }
     } catch (e: Exception) {
-        when (e) {
-            is java.net.UnknownHostException -> "server gak ketemu"
-            is java.io.InterruptedIOException -> "kelamaan nyahut (timeout)"
-            else -> e.message?.take(40) ?: e.javaClass.simpleName
-        }
+        LiveProbe(
+            when (e) {
+                is java.net.UnknownHostException -> "server gak ketemu"
+                is java.io.InterruptedIOException -> "kelamaan nyahut (timeout)"
+                else -> e.message?.take(40) ?: e.javaClass.simpleName
+            },
+            0
+        )
     }
+
+    /** Sama seperti [isLive] tapi balikin ALASAN kalau gagal (null = siaran langsung yang sehat). */
+    fun whyNotLive(client: OkHttpClient, url: String, referrer: String?, userAgent: String?, cookie: String?): String? =
+        probe(client, url, referrer, userAgent, cookie).why
+
+    private val resolutionRegex = Regex("""RESOLUTION=\d+x(\d+)""", RegexOption.IGNORE_CASE)
+
+    private fun maxHeight(master: String): Int =
+        resolutionRegex.findAll(master).mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull() ?: 0
 
     private fun isLiveMedia(text: String): Boolean =
         text.contains("#EXTM3U") &&

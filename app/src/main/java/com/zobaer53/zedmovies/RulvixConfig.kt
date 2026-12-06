@@ -79,7 +79,12 @@ object RulvixConfig {
         ),
         // ANTV dan Indosiar: stream playlist-nya mati (server gak ketemu), jadi lewat halaman live situs
         // Trans Media (daftar channel-nya publik) dan IndiHome TV. Belum teruji: kalau item, tombol skip bisa dipakai.
-        WebChannel("ANTV", "https://www.indihometv.com/livetv/antv", "https://www.transtv.co.id/live/streaming-tv/antv"),
+        WebChannel(
+            "ANTV",
+            "https://www.antvklik.com/livestream",
+            "https://www.indihometv.com/livetv/antv",
+            "https://www.transtv.co.id/live/streaming-tv/antv"
+        ),
         WebChannel("Indosiar", "https://www.indihometv.com/livetv/indosiar", "https://www.transtv.co.id/live/streaming-tv/indosiar")
         // tvOne, Moji, dll: belum ada halaman web yang aku tahu bisa diputar tanpa login/app, jadi cuma dari playlist.
         // Punya halaman yang kamu tahu jalan? Tambah di sini:
@@ -94,7 +99,11 @@ object RulvixConfig {
     val EXTRA_STREAMS = listOf(
         ExtraStream("SCTV", "https://cdn-livetv1.metube.id/hls/sctv_480/index.m3u8"),
         ExtraStream("ANTV", "https://live.cdn.vidio.com/stream/ANTV/playlist.m3u8"),
-        ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8")
+        ExtraStream("Indosiar", "https://live.cdn.indostream.net/indosiar/tracks-v1a1/mono.m3u8"),
+        // Halaman live Vidio (nomor channel di alamatnya). Alamat HLS bertoken diminta ulang tiap mau diputar,
+        // lihat VidioLive.kt. Kalau gagal, alasannya (butuh login / DRM / API berubah) tampil di layar error.
+        ExtraStream("SCTV", "https://www.vidio.com/live/204-sctv"),
+        ExtraStream("ANTV", "https://www.vidio.com/live/782-antv")
     )
 
     /**

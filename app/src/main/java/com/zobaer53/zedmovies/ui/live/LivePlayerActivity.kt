@@ -65,6 +65,13 @@ class LivePlayerActivity : ComponentActivity() {
     /** Sumber yang udah ketahuan mati di sesi ini, jangan dicoba lagi. */
     private val dead = HashSet<Int>()
 
+    /** Resolusi tertinggi tiap sumber yang lolos cek (nomor sumber -> tinggi piksel), buat milih gambar paling tajam. */
+    private val heights = HashMap<Int, Int>()
+
+    /** Alamat stream beneran buat sumber yang perlu dicari dulu (Vidio): nomor sumber -> alamat bertoken. */
+    private val resolvedUrls = HashMap<Int, String>()
+    private var gracePosted = false
+
     /** Alasan tiap sumber gagal (nomor sumber -> alasan), ditampilin di layar error biar gampang dilacak. */
     private val failReasons = LinkedHashMap<Int, String>()
 
@@ -116,11 +123,11 @@ class LivePlayerActivity : ComponentActivity() {
         liveBadge = TextView(this).apply {
             text = "● LIVE   $channelName"
             setTextColor(Color.WHITE)
-            textSize = 13f
-            setPadding(28, 12, 28, 12)
+            textSize = 11f
+            setPadding(22, 8, 22, 8)
             background = GradientDrawable().apply {
                 cornerRadius = 60f
-                setColor(Color.parseColor("#CC1A1A"))
+                setColor(Color.parseColor("#99CC1A1A"))
             }
         }
         // Layar tunggu: hitam + spinner, sama persis dengan yang dipakai halaman web channel.
@@ -164,6 +171,11 @@ class LivePlayerActivity : ComponentActivity() {
         setContentView(
             FrameLayout(this).apply {
                 setBackgroundColor(Color.BLACK)
+                // Ketuk layar: badge LIVE muncul lagi sebentar.
+                setOnClickListener {
+                    showBadge()
+                    if (hasPlayed) scheduleBadgeHide()
+                }
                 addView(playerView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 addView(loadingView, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 addView(errorView, FrameLayout.LayoutParams(
@@ -173,7 +185,7 @@ class LivePlayerActivity : ComponentActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply {
                     gravity = Gravity.TOP or Gravity.START
-                    setMargins(48, 40, 0, 0)
+                    setMargins(32, 24, 0, 0)
                 })
                 addView(close, FrameLayout.LayoutParams(112, 112, Gravity.TOP or Gravity.END).apply {
                     setMargins(0, 40, 40, 0)
@@ -274,36 +286,56 @@ class LivePlayerActivity : ComponentActivity() {
 
     private fun probe(candidates: List<Int>) {
         val id = ++probeId
+        gracePosted = false
         loadingView.visibility = View.VISIBLE
         val results = arrayOfNulls<Boolean>(candidates.size)
         candidates.forEachIndexed { k, idx ->
             Thread {
-                val why = probeWhy(sources[idx])
-                handler.post { onProbeResult(id, candidates, results, k, why) }
+                val result = probeSource(sources[idx])
+                handler.post { onProbeResult(id, candidates, results, k, idx, result) }
             }.start()
         }
     }
 
-    private fun onProbeResult(id: Int, candidates: List<Int>, results: Array<Boolean?>, k: Int, why: String?) {
+    private fun onProbeResult(
+        id: Int, candidates: List<Int>, results: Array<Boolean?>, k: Int, idx: Int, result: LiveHls.LiveProbe
+    ) {
         if (id != probeId || isFinishing) return
-        val ok = why == null
+        val ok = result.why == null
         results[k] = ok
-        if (!ok) {
-            dead.add(candidates[k])
-            failReasons[candidates[k]] = why!!
+        if (ok) {
+            result.resolvedUrl?.let { resolvedUrls[idx] = it }
+            heights[idx] = if (result.height > 0) result.height else sources[idx].quality
+        } else {
+            dead.add(idx)
+            failReasons[idx] = result.why!!
         }
-        // Pilih yang hidup dengan urutan paling depan; tunggu dulu kalau yang lebih depan belum jawab.
-        for (i in candidates.indices) {
-            when (results[i]) {
-                null -> return
-                true -> {
-                    probeId++
-                    startSource(candidates[i])
-                    return
+        decide(id, candidates, results, force = false)
+    }
+
+    /**
+     * Pilih sumber yang diputar: dari semua yang hidup, ambil yang resolusinya paling tinggi (sama tinggi =
+     * yang paling depan). Kalau masih ada yang belum jawab, tunggu sebentar biar sumber yang lebih tajam
+     * sempat ikut dinilai, tapi jangan nahan layar lama-lama.
+     */
+    private fun decide(id: Int, candidates: List<Int>, results: Array<Boolean?>, force: Boolean) {
+        if (id != probeId || isFinishing) return
+        val live = candidates.indices.filter { results[it] == true }
+        val pending = results.any { it == null }
+        if (live.isNotEmpty()) {
+            if (pending && !force) {
+                if (!gracePosted) {
+                    gracePosted = true
+                    handler.postDelayed({ decide(id, candidates, results, true) }, 800L)
                 }
-                false -> Unit
+                return
             }
+            val best = live.maxByOrNull { heights[candidates[it]] ?: 0 } ?: live.first()
+            probeId++
+            startSource(candidates[best])
+            return
         }
+        if (pending) return
         // Semua stream langsung mati: lanjut ke halaman web kalau ada.
         val next = (candidates.last() + 1 until sources.size).firstOrNull()
         probeId++
@@ -314,15 +346,22 @@ class LivePlayerActivity : ComponentActivity() {
      * Cek sebelum diputar: server jawab dan isinya playlist HLS siaran LANGSUNG (bukan video biasa
      * kayak iklan atau promo yang diulang), lihat [LiveHls].
      */
-    private fun probeWhy(source: LiveSource): String? {
-        if (urlBelongsToOther(channelName, source.url)) return "alamatnya nyebut channel lain"
-        var why = LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
-        // DNS sering kedip sesaat di HP: coba sekali lagi biar stream yang sebenernya hidup gak ikut dibuang.
-        if (why == "server gak ketemu") {
-            Thread.sleep(400)
-            why = LiveHls.whyNotLive(probeClient, source.url, source.referrer, source.userAgent, null)
+    private fun probeSource(source: LiveSource): LiveHls.LiveProbe {
+        if (urlBelongsToOther(channelName, source.url)) return LiveHls.LiveProbe("alamatnya nyebut channel lain", 0)
+        // Halaman live Vidio: cari alamat HLS bertoken dulu, baru dicek seperti stream biasa.
+        VidioLive.idOf(source.url)?.let { vidioId ->
+            val resolved = VidioLive.resolve(probeClient, vidioId, source.userAgent ?: BrowserUserAgent)
+            val streamUrl = resolved.url ?: return LiveHls.LiveProbe(resolved.why, 0)
+            val checked = LiveHls.probe(probeClient, streamUrl, VidioLive.Referrer, source.userAgent, null)
+            return LiveHls.LiveProbe(checked.why, checked.height, if (checked.why == null) streamUrl else null)
         }
-        return why
+        var result = LiveHls.probe(probeClient, source.url, source.referrer, source.userAgent, null)
+        // DNS sering kedip sesaat di HP: coba sekali lagi biar stream yang sebenernya hidup gak ikut dibuang.
+        if (result.why == "server gak ketemu") {
+            Thread.sleep(400)
+            result = LiveHls.probe(probeClient, source.url, source.referrer, source.userAgent, null)
+        }
+        return result
     }
 
     private fun startSource(index: Int) {
@@ -333,10 +372,12 @@ class LivePlayerActivity : ComponentActivity() {
         hasPlayed = false
         retries = 0
         releasePlayer()
+        val resolvedUrl = resolvedUrls[index]
+        val referrer = if (resolvedUrl != null) VidioLive.Referrer else source.referrer
         startExo(
-            url = source.url,
-            referrer = source.referrer,
-            origin = source.referrer?.let(::originOf),
+            url = resolvedUrl ?: source.url,
+            referrer = referrer,
+            origin = referrer?.let(::originOf),
             userAgent = source.userAgent,
             cookie = null
         )
@@ -432,7 +473,8 @@ class LivePlayerActivity : ComponentActivity() {
     /** Tombol skip: tandai sumber ini jelek selamanya (buat channel ini) dan pindah ke sumber lain. */
     private fun skipCurrent() {
         if (isFinishing) return
-        if (sourceIndex + 1 >= sources.size) {
+        val next = sources.indices.firstOrNull { it != sourceIndex && it !in dead }
+        if (next == null) {
             Toast.makeText(this, "Gak ada sumber lain buat channel ini.", Toast.LENGTH_SHORT).show()
             return
         }
@@ -444,7 +486,7 @@ class LivePlayerActivity : ComponentActivity() {
         releasePlayer()
         hasPlayed = false
         loadingView.visibility = View.VISIBLE
-        playFrom(sourceIndex + 1)
+        playFrom(next)
     }
 
     /** Badge LIVE nunjukin sumber ke berapa yang lagi dipakai, biar jelas pas ngelaporin yang item. */
@@ -452,6 +494,23 @@ class LivePlayerActivity : ComponentActivity() {
         if (sources.size > 1) {
             liveBadge.text = "\u25CF LIVE   $channelName  \u00B7  sumber ${sourceIndex + 1}/${sources.size}"
         }
+        showBadge()
+    }
+
+    /** Badge LIVE ngilang sendiri beberapa detik setelah gambar tampil, biar layar TV keliatan penuh. */
+    private val hideBadge = Runnable {
+        if (hasPlayed) liveBadge.animate().alpha(0f).setDuration(400).start()
+    }
+
+    private fun showBadge() {
+        handler.removeCallbacks(hideBadge)
+        liveBadge.animate().cancel()
+        liveBadge.alpha = 1f
+    }
+
+    private fun scheduleBadgeHide() {
+        handler.removeCallbacks(hideBadge)
+        handler.postDelayed(hideBadge, 4_000L)
     }
 
     /** Sumber yang lagi diputar gagal: tandai mati dan lanjut ke sumber berikutnya. */
@@ -460,9 +519,11 @@ class LivePlayerActivity : ComponentActivity() {
         handler.removeCallbacks(startTimeout)
         dead.add(sourceIndex)
         releasePlayer()
-        if (sourceIndex + 1 < sources.size) {
+        // Lanjut ke sumber hidup mana pun yang belum dicoba (bukan cuma yang di belakang nomor ini).
+        val next = sources.indices.firstOrNull { it !in dead }
+        if (next != null) {
             Toast.makeText(this, "Sumber ini lagi mati, nyoba sumber lain...", Toast.LENGTH_SHORT).show()
-            playFrom(sourceIndex + 1)
+            playFrom(next)
         } else {
             showError()
         }
@@ -512,6 +573,7 @@ class LivePlayerActivity : ComponentActivity() {
                 if (!hasPlayed) rememberUrl?.let { LiveHistory.remember(this@LivePlayerActivity, channelName, it) }
                 hasPlayed = true
                 retries = 0
+                scheduleBadgeHide()
                 handler.removeCallbacks(startTimeout)
                 loadingView.visibility = View.GONE
                 errorView.visibility = View.GONE

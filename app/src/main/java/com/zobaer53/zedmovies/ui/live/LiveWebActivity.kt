@@ -147,16 +147,16 @@ class LiveWebActivity : ComponentActivity() {
         val liveBadge = TextView(this).apply {
             text = "\u25CF LIVE   $channelName"
             setTextColor(Color.WHITE)
-            textSize = 13f
-            setPadding(28, 12, 28, 12)
+            textSize = 11f
+            setPadding(22, 8, 22, 8)
             background = GradientDrawable().apply {
                 cornerRadius = 60f
-                setColor(Color.parseColor("#CC1A1A"))
+                setColor(Color.parseColor("#99CC1A1A"))
             }
         }
         root.addView(liveBadge, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START
-        ).apply { setMargins(48, 40, 0, 0) })
+        ).apply { setMargins(32, 24, 0, 0) })
 
         val close = TextView(this).apply {
             text = "✕"
