@@ -1,8 +1,15 @@
-# Rulvix
+<p align="center">
+  <img src="docs/banner.png" alt="Rulvix+ Superapp" width="100%">
+</p>
+
+<h1 align="center">
+  <img src="docs/logo.png" alt="Logo Rulvix+" width="56" align="absmiddle">
+  Rulvix+
+</h1>
 
 Aplikasi Android buat nonton film dan serial TV. Cari judul, lihat sinopsis dan pemerannya, simpan ke wishlist, lalu putar. Data judul dan poster dari TMDB.
 
-Rulvix adalah fork dari [NoFlix](https://github.com/zobaer53/NoFlix) karya zobaer53 (Apache License 2.0), dengan banyak perubahan. Daftar lengkapnya ada di bagian [Beda dari NoFlix](#beda-dari-noflix).
+Rulvix+ (nama paket tetap `com.stream.rulvix`) adalah fork dari [NoFlix](https://github.com/zobaer53/NoFlix) karya zobaer53 (Apache License 2.0), dengan banyak perubahan. Daftar lengkapnya ada di bagian [Beda dari NoFlix](#beda-dari-noflix).
 
 [![Download Now](docs/download.svg)](https://github.com/RipppXyz/Rulvix/releases/latest/download/Rulvix.apk)
 
@@ -34,6 +41,7 @@ Rulvix adalah fork dari [NoFlix](https://github.com/zobaer53/NoFlix) karya zobae
 - Spinner loading pas video lagi buffering.
 - Mode hemat RAM: di HP dengan RAM kecil, kualitas video dibatasi ke 720p atau 480p.
 - Pemblokir iklan bawaan.
+- Intro animasi pas app dibuka: huruf R digambar lewat garis, teks muncul, tanda + digambar, ditutup zoom ala Netflix. Ketuk layar buat lewati.
 - Update otomatis: app ngasih tau pas ada versi baru, tinggal tekan Update.
 
 ## Pasang

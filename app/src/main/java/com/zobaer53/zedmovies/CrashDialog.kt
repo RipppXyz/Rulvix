@@ -27,7 +27,7 @@ fun CrashDialog(log: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rulvix sempat crash") },
+        title = { Text("Rulvix+ sempat crash") },
         text = {
             Column {
                 Text("Tekan Salin lalu kirim isinya ke developer.", fontSize = 13.sp)
@@ -48,7 +48,7 @@ fun CrashDialog(log: String, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Rulvix crash log", log))
+                clipboard.setPrimaryClip(ClipData.newPlainText("Rulvix+ crash log", log))
                 Toast.makeText(context, "Log tersalin", Toast.LENGTH_SHORT).show()
             }) { Text("Salin") }
         },

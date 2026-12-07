@@ -91,7 +91,7 @@ fun UpdateDialog(viewModel: UpdateViewModel = hiltViewModel()) {
                 secondary = "Nanti" to viewModel::onLater
             ) {
                 BodyText(
-                    "Di layar pengaturan tadi, nyalain \"Izinkan dari sumber ini\" buat Rulvix. " +
+                    "Di layar pengaturan tadi, nyalain \"Izinkan dari sumber ini\" buat Rulvix+. " +
                         "Habis itu balik ke sini dan tekan Update lagi."
                 )
             }

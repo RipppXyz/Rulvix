@@ -174,6 +174,13 @@ object RulvixConfig {
      */
     const val NATIVE_PROBE_TIMEOUT_SECONDS = 10L
 
+    /**
+     * Batas tinggi gambar pemutar Live TV. 720 = HD yang enteng buat HP RAM 4 (gak panas, gak patah-patah);
+     * 1080p di layar HP hampir gak beda tapi dekodernya jauh lebih berat. Mau tajam penuh: naikin ke 1080.
+     * Kalau sebuah stream cuma punya kualitas di atas batas ini, tetap diputar (batas dilonggarin otomatis).
+     */
+    const val MAX_VIDEO_HEIGHT = 720
+
     /** Stream yang lolos cek tapi gak mulai main dalam waktu segini (detik), lanjut ke sumber berikutnya. */
     const val NATIVE_START_TIMEOUT_SECONDS = 8L
 

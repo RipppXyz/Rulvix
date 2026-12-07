@@ -97,3 +97,12 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Hasil tes user (v24): MNCTV sumber 1-7 gagal: vcdn2/live.rctiplus.id, live.unregister.xyz, cdn-livetv5.metube.id = "server gak ketemu" (host mati), beetv.my.id = HTTP 404, livetv01.rctiplus.id = timeout. Yang main cuma halaman inews.id (burik). SCTV: fikrulmkc "gak ketemu", op-flashcon-digdayahd-1.dens.tv HTTP 404, 203.77.246.2:443 SSL read error. Vision+ (sumber 1) belum ada hasil (kayaknya masih nunggu cek).
 - v25: dead hosts dibuang; Vision+ master + varian 2,5 Mbps ditambah (MNCTV, iNews, SCTV, ANTV); NATIVE_PROBE_TIMEOUT 6 -> 10; layar tunggu nunjukin progres + alasan gagal (`refreshLoadingText`); LiveWebActivity ngumpulin kandidat stream 1,5 dtk lalu milih skor tertinggi (`Candidate`).
 - Alamat Vision+ dari playlist publik tahun 2021-2026 campur: BELUM TERBUKTI hidup.
+
+## v26 (Live TV)
+- User ngeluh GTV gak smooth dan HP panas (RAM 4). `forceHighestSupportedBitrate` bisa milih 1080p yang berat; sekarang `setMaxVideoSize` dibatasi `RulvixConfig.MAX_VIDEO_HEIGHT = 720` dan tinggi sumber di `decide()` ikut dibatasi. Belum diukur di HP (cuma tebakan penyebab).
+
+## v27 (branding)
+- Nama tampilan jadi "Rulvix+" (`app_name`, CrashDialog, UpdateDialog). Package, applicationId, nama APK (`Rulvix.apk`) dan repo TIDAK diubah.
+- Logo baru R+: `drawable-nodpi/rulvix_logo.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png` (dibuat dari gambar R+ hitam-latar, alpha diambil dari kecerahan). Splash sistem sekarang latar hitam.
+- `ui/RulvixIntro.kt` sekarang memutar video `res/raw/rulvix_intro.mp4` (9:16, 810x1440, 60 fps, tanpa suara, ~1 MB) lewat VideoView; ketuk = lewati; gagal putar = langsung lanjut ke app. Video dirender dari skrip Python di luar repo (garis kontur R digambar, teks Poppins Bold, zoom + berkas cahaya). BELUM dites di HP.
+- README: banner `docs/banner.png` dan logo `docs/logo.png`.

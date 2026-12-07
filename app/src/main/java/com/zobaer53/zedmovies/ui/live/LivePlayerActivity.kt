@@ -315,11 +315,12 @@ class LivePlayerActivity : ComponentActivity() {
         results[k] = ok
         if (ok) {
             result.resolvedUrl?.let { resolvedUrls[idx] = it }
-            heights[idx] = when {
+            // Di atas batas pemutar gak ada gunanya (gambarnya tetap diturunin), jadi dihitung sama tingginya.
+            heights[idx] = minOf(RulvixConfig.MAX_VIDEO_HEIGHT, when {
                 result.height > 0 -> result.height
                 sources[idx].quality > 0 -> sources[idx].quality
                 else -> LiveHls.guessHeight(sources[idx].url)
-            }
+            })
         } else {
             dead.add(idx)
             failReasons[idx] = result.why!!
@@ -623,6 +624,8 @@ class LivePlayerActivity : ComponentActivity() {
         // Kualitas: selalu coba yang tertinggi yang didukung HP (HD kalau streamnya ada).
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setForceHighestSupportedBitrate(true)
+            // Batas 720p biar HP RAM kecil gak ngos-ngosan dan panas (lihat RulvixConfig.MAX_VIDEO_HEIGHT).
+            .setMaxVideoSize(RulvixConfig.MAX_VIDEO_HEIGHT * 16 / 9, RulvixConfig.MAX_VIDEO_HEIGHT)
             .build()
         playerView.player = exo
         // Alamat tanpa ekstensi hampir selalu HLS; tandain biar ExoPlayer gak bingung.

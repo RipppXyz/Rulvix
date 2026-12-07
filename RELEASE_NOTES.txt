@@ -1,4 +1,4 @@
-Sumber mati hasil tes (rctiplus lama, beetv, fikrulmkc, metube) dibuang, diganti server Vision+ HD (MNCTV, iNews, SCTV, ANTV).
-Layar tunggu sekarang nunjukin progres ngecek sumber dan alasan gagal tiap sumber secara langsung.
-Waktu cek sumber dinaikin jadi 10 detik biar server yang lambat gak ikut dianggap mati.
-Channel dari halaman web (MNCTV via inews) sekarang milih stream yang paling tajam, bukan yang kebetulan nyampe duluan.
+Nama app jadi Rulvix+ dengan logo dan ikon baru (R+).
+Intro baru pas app dibuka: R digambar lewat garis, teks muncul, plus digambar, zoom ala Netflix (ketuk buat lewati).
+Live TV dibatasi 720p biar enteng dan gak panas di HP RAM kecil.
+Sumber SCTV, ANTV, MNCTV, iNews diganti ke server yang lebih baru, layar tunggu nunjukin alasan gagal tiap sumber.
