@@ -117,7 +117,7 @@ class LiveRepository @Inject constructor(
                 LiveChannel(
                     name = name,
                     logo = logo,
-                    group = best?.group ?: WebGroup,
+                    group = best?.group ?: extras.firstNotNullOfOrNull { it.group } ?: WebGroup,
                     sources = sources
                 )
             )

@@ -1,4 +1,4 @@
-Nama app jadi Rulvix+ dengan logo dan ikon baru (R+).
-Intro baru pas app dibuka: R digambar lewat garis, teks muncul, plus digambar, zoom ala Netflix (ketuk buat lewati).
-Live TV dibatasi 720p biar enteng dan gak panas di HP RAM kecil.
-Sumber SCTV, ANTV, MNCTV, iNews diganti ke server yang lebih baru, layar tunggu nunjukin alasan gagal tiap sumber.
+Channel olahraga ditambah: kategori Sports dari iptv-org, TVRI Sport, dan Red Bull TV.
+SCTV, ANTV dan channel utama lain selalu diambil dari playlist campuran, apa pun grupnya.
+Daftar playlist diperbarui tiap 1 jam biar sumber baru cepat kebawa.
+Nama app jadi Rulvix+ dengan logo dan intro animasi baru (ketuk buat lewati).

@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.ui.live
 
+import com.zobaer53.zedmovies.RulvixConfig
+
 /**
  * Parser playlist M3U sederhana. Cuma channel dengan alamat https yang dipakai, karena app
  * menolak lalu lintas http polos. Baris aneh dilewat, gak pernah melempar error.
@@ -50,12 +52,16 @@ internal object M3uParser {
                     }
                     // DASH/DRM (.mpd) dan link YouTube gak bisa diputar di pemutar native, dilewat.
                     val path = streamUrl.substringBefore('?').lowercase()
-                    val groupOk = groupContains == null || group.contains(groupContains, ignoreCase = true)
+                    val cleanName = (title ?: "").replace(bracketRegex, "").trim().ifBlank { title ?: "" }
+                    // Channel utama (SCTV, ANTV, dst) selalu diambil walau grupnya bukan "Indonesia": di playlist
+                    // campuran, stream SCTV/ANTV sering ditaruh di grup lain (Sports, WorldCup, dll).
+                    val isMain = cleanName.isNotBlank() && channelKey(cleanName) in RulvixConfig.MAIN_CHANNELS
+                    val groupOk = groupContains == null || isMain || group.contains(groupContains, ignoreCase = true)
                     if (!title.isNullOrBlank() && streamUrl.startsWith("https://") && groupOk &&
                         !isForeign(tvgId, group) &&
                         !path.endsWith(".mpd") && !isYoutube(streamUrl)
                     ) {
-                        val clean = title.replace(bracketRegex, "").trim().ifBlank { title }
+                        val clean = cleanName.ifBlank { title }
                         result.add(
                             LiveChannel(
                                 name = clean,

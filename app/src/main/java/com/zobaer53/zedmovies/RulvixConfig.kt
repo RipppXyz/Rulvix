@@ -44,7 +44,10 @@ object RulvixConfig {
         PlaylistSource("https://raw.githubusercontent.com/riotryulianto/iptv-playlists/main/playlist.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/frostfire1/IPTV-INDONESIA/main/Channel_indo.m3u"),
         PlaylistSource("https://raw.githubusercontent.com/syukriadi/iptv/master/indonesia.m3u"),
-        PlaylistSource("https://raw.githubusercontent.com/yosefadi/iptv_playlist/master/iptv.m3u")
+        PlaylistSource("https://raw.githubusercontent.com/yosefadi/iptv_playlist/master/iptv.m3u"),
+        // Kategori olahraga dari iptv-org (channel gratis/publik dari seluruh dunia, grupnya "Sports").
+        // Yang kode negaranya jelas luar (US, UK, India, dll) tetap dibuang filter bawaan parser.
+        PlaylistSource("https://iptv-org.github.io/iptv/categories/sports.m3u")
     )
 
     /**
@@ -106,6 +109,10 @@ object RulvixConfig {
         ExtraStream("MNCTV", "https://visionplus-stream.visionplus.id/live/eds/MNCTV-Merdeka/sa_hls/MNCTV-Merdeka.m3u8", first = true),
         ExtraStream("MNCTV", "https://visionplus-stream.visionplus.id/live/eds/MNCTV-Merdeka/sa_hls/MNCTV-Merdeka-avc1_2499968=7-mp4a_98800_eng=3.m3u8", first = true),
         ExtraStream("iNews", "https://visionplus-stream.visionplus.id/live/eds/InewsTV-Agustus/sa_hls/InewsTV-Agustus.m3u8", first = true),
+        // Olahraga gratis resmi: TVRI Sport (siaran nasional, bola/bulu tangkis/dll) dan Red Bull TV (gratis, resmi).
+        // Alamat dari playlist publik, belum bisa dites dari sini: yang mati dilewat.
+        ExtraStream("TVRI Sport", "https://wpc.d1627.nucdn.net/80D1627/o-tvri/Content/HLS/Live/Channel(TVRI4)/Stream(03)/index.m3u8", group = "Sports"),
+        ExtraStream("Red Bull TV", "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master_1660.m3u8", group = "Sports"),
         // Hasil tes v24 di HP: vcdn2/live.rctiplus.id, live.unregister.xyz, fikrulmkc.my.id, cdn-livetv5.metube.id
         // "server gak ketemu" (hostnya udah gak ada), beetv.my.id HTTP 404. Semuanya dibuang dari sini.
         ExtraStream("MNCTV", "https://livetv01.rctiplus.id/live/eds/MNCTV_2021/live_fta/MNCTV_2021-avc1_800000=6-mp4a_96000=2.m3u8"),
@@ -165,7 +172,7 @@ object RulvixConfig {
     )
 
     /** Berapa lama daftar channel disimpan di cache sebelum diunduh ulang (jam). */
-    const val PLAYLIST_CACHE_HOURS = 6L
+    const val PLAYLIST_CACHE_HOURS = 1L
 
     /**
      * Semua stream langsung dicek barengan sebelum diputar; yang gak ngejawab dalam waktu segini (detik) dianggap mati.
@@ -206,5 +213,7 @@ class ExtraStream(
     val url: String,
     val referrer: String? = null,
     /** true = ditaruh di DEPAN stream dari playlist (default: di belakangnya). */
-    val first: Boolean = false
+    val first: Boolean = false,
+    /** Nama grup/kategori di daftar kalau channel ini cuma ada di sini (bukan dari playlist). */
+    val group: String? = null
 )

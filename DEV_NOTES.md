@@ -106,3 +106,11 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Logo baru R+: `drawable-nodpi/rulvix_logo.png`, `ic_launcher_foreground.png`, `ic_launcher_monochrome.png` (dibuat dari gambar R+ hitam-latar, alpha diambil dari kecerahan). Splash sistem sekarang latar hitam.
 - `ui/RulvixIntro.kt` sekarang memutar video `res/raw/rulvix_intro.mp4` (9:16, 810x1440, 60 fps, tanpa suara, ~1 MB) lewat VideoView; ketuk = lewati; gagal putar = langsung lanjut ke app. Video dirender dari skrip Python di luar repo (garis kontur R digambar, teks Poppins Bold, zoom + berkas cahaya). BELUM dites di HP.
 - README: banner `docs/banner.png` dan logo `docs/logo.png`.
+
+## v28 (Live TV)
+- Laporan user: temannya bisa SCTV lewat `astatv.karaa.web.id` (API `/api/s/<id>.m3u8`, aggregator yang muncul di playlist publik dan di repo dhanytv terbaru), user sendiri gak. Dugaan (BELUM terbukti): stream SCTV ada di grup non-"Indonesia" (mis. Sports/WorldCup) dan dibuang filter `groupContains`; atau cache playlist 6 jam masih versi lama. Perbaikan: `M3uParser` selalu ambil channel yang `channelKey` ada di `MAIN_CHANNELS`; `PLAYLIST_CACHE_HOURS` 6 -> 1.
+- Kalau masih belum muncul: minta user/temannya screenshot dialog skip di sumber astatv (ada "Alamat" + nomor sumber), lalu cek grup entri itu di dhanytv-ott.m3u.
+
+## v29 (Live TV, olahraga)
+- User minta channel bola lebih banyak, beIN Sports, dan ANTV. beIN Sports TIDAK ditambah: itu TV berbayar dan stream di playlist publik adalah restream tanpa izin. Yang ditambah: playlist iptv-org `categories/sports.m3u` (grup "Sports"), `ExtraStream` TVRI Sport dan Red Bull TV (grup "Sports", param baru `ExtraStream.group`). Alamat belum dites.
+- ANTV: gak ada sumber publik baru yang layak. Yang ketemu cuma Vision+ (sudah ada, Wikipedia: berlangganan dan khusus Indonesia), Vidio/ANTVklik (resmi tapi dibatasi), dan link lama http/mati.
