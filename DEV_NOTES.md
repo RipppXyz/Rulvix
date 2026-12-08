@@ -114,3 +114,9 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 ## v29 (Live TV, olahraga)
 - User minta channel bola lebih banyak, beIN Sports, dan ANTV. beIN Sports TIDAK ditambah: itu TV berbayar dan stream di playlist publik adalah restream tanpa izin. Yang ditambah: playlist iptv-org `categories/sports.m3u` (grup "Sports"), `ExtraStream` TVRI Sport dan Red Bull TV (grup "Sports", param baru `ExtraStream.group`). Alamat belum dites.
 - ANTV: gak ada sumber publik baru yang layak. Yang ketemu cuma Vision+ (sudah ada, Wikipedia: berlangganan dan khusus Indonesia), Vidio/ANTVklik (resmi tapi dibatasi), dan link lama http/mati.
+
+## v30 (intro)
+- User: bagian zoom akhir intro belum semulus ala Netflix. Lama: zoom nabrak tembok merah polos, lalu garis cahaya tiba-tiba muncul. Baru: frame 0-7,0 dtk video lama dipakai ulang, fase zoom (7,0 sampai 9,3 dtk) dirender ulang pakai `scripts/rulvix_intro_outro.py` dari `ic_launcher_foreground.png` (kamera masuk tembus lubang huruf R, blur gerak + aberasi warna, blur vertikal bikin merah melar jadi garis tegak, 190 berkas cahaya warna-warni, kilau lensa, fade ke hitam). Durasi total 9,3 dtk (dulu 9,15), tetap 810x1440, 60 fps, tanpa suara, ~0,9 MB. Kode Kotlin gak berubah. Belum dites di HP.
+
+## v31 (intro, versi simpel)
+- User gak mau efek cahaya ala Netflix. Fase zoom v30 diganti: R+ zoom masuk tembus lubang huruf R sampai layar hitam, tanpa berkas cahaya/kilau/blur vertikal. Durasi video 8,4 dtk. Skrip: `scripts/rulvix_intro_outro.py` (sambung dari frame 7,0 video lama). Kode Kotlin gak berubah. Belum dites di HP.

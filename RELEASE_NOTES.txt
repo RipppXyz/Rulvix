@@ -1,4 +1,2 @@
-Channel olahraga ditambah: kategori Sports dari iptv-org, TVRI Sport, dan Red Bull TV.
-SCTV, ANTV dan channel utama lain selalu diambil dari playlist campuran, apa pun grupnya.
-Daftar playlist diperbarui tiap 1 jam biar sumber baru cepat kebawa.
-Nama app jadi Rulvix+ dengan logo dan intro animasi baru (ketuk buat lewati).
+Intro Rulvix+ disederhanain: huruf R zoom masuk terus hilang ke home.
+Efek cahaya warna-warni di akhir intro dibuang.
