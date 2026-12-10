@@ -1,7 +1,12 @@
 package com.zobaer53.zedmovies.ui.live
 
 import android.content.Context
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.os.Build
+import android.util.Rational
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -89,6 +94,9 @@ class LivePlayerActivity : ComponentActivity() {
      * STARTED, jadi pengecekan lewat itu bikin pemutar nunda terus dan gak pernah mulai.
      */
     private var foreground = false
+
+    /** Tombol (keluar, skip) yang disembunyiin waktu jadi jendela kecil (PiP). */
+    private var pipHidden: List<View> = emptyList()
 
     private val probeClient by lazy {
         OkHttpClient.Builder()
@@ -178,6 +186,7 @@ class LivePlayerActivity : ComponentActivity() {
             }
             setOnClickListener { confirmSkip() }
         }
+        pipHidden = listOf(close, skip)
         setContentView(
             FrameLayout(this).apply {
                 setBackgroundColor(Color.BLACK)
@@ -227,8 +236,38 @@ class LivePlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun canPip() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /** Tekan Home / geser naik waktu siaran jalan: siaran mengecil jadi jendela kecil, bukan berhenti. */
+    private fun enterPip() {
+        if (!canPip() || player?.isPlaying != true) return
+        try {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+        } catch (e: Exception) {
+            // Gak bisa jadi PiP (setelan HP / sistem): diem aja, pemutar berhenti seperti biasa.
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val v = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
+        pipHidden.forEach { it.visibility = v }
+        if (isInPictureInPictureMode) liveBadge.visibility = View.GONE
+    }
+
     override fun onStop() {
         super.onStop()
+        // Jendela kecil ditutup (X): activity cuma ke-stop, jadi selesaikan sekalian biar siaran berhenti.
+        if (canPip() && isInPictureInPictureMode) {
+            finishAndRemoveTask()
+            return
+        }
         foreground = false
         handler.removeCallbacks(startTimeout)
         player?.playWhenReady = false

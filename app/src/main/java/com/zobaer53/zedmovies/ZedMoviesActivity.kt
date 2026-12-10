@@ -17,7 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.zobaer53.zedmovies.ui.Onboarding
+import com.zobaer53.zedmovies.ui.OnboardingScreen
 import com.zobaer53.zedmovies.ui.RulvixIntro
+import com.zobaer53.zedmovies.ui.designsystem.theme.ThemeSettings
 import com.zobaer53.zedmovies.ui.zedMoviesApp
 import com.zobaer53.zedmovies.update.LocalUpdateViewModel
 import com.zobaer53.zedmovies.update.UpdateDialog
@@ -39,7 +42,9 @@ class zedMoviesActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
 
+        ThemeSettings.init(applicationContext)
         setContent {
+            var showOnboarding by rememberSaveable { mutableStateOf(!Onboarding.isDone(applicationContext)) }
             // Saved so rotation or process-restore of the same launch doesn't replay the intro.
             var showIntro by rememberSaveable { mutableStateOf(true) }
             // A crash from the last run is shown once so its stack trace can be copied.
@@ -49,7 +54,13 @@ class zedMoviesActivity : ComponentActivity() {
             Box {
                 zedMoviesApp()
                 if (showIntro) RulvixIntro(onFinished = { showIntro = false })
-                if (!showIntro && crashLog == null) UpdateDialog(updateViewModel)
+                if (!showIntro && showOnboarding) {
+                    OnboardingScreen(onDone = {
+                        Onboarding.markDone(applicationContext)
+                        showOnboarding = false
+                    })
+                }
+                if (!showIntro && !showOnboarding && crashLog == null) UpdateDialog(updateViewModel)
                 crashLog?.let { log ->
                     CrashDialog(log = log, onDismiss = {
                         CrashReporter.clear(applicationContext)

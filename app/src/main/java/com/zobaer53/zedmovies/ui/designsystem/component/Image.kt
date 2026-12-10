@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Card
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -56,7 +60,11 @@ private fun SubcomposeAsyncImageScope.SubcomposeAsyncImageHandler() {
     val state by painter.state.collectAsState()
     when (state) {
         is AsyncImagePainter.State.Loading -> zedMoviesImagePlaceholder()
-        is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
+        is AsyncImagePainter.State.Success -> {
+            val fade = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { fade.animateTo(1f, tween(200)) }
+            SubcomposeAsyncImageContent(alpha = fade.value)
+        }
         AsyncImagePainter.State.Empty, is AsyncImagePainter.State.Error -> Box(
             modifier = Modifier
                 .fillMaxSize()

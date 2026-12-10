@@ -38,7 +38,8 @@ fun HorizontalTvShowItemPlaceholder(
 fun VerticalTvShowItem(
     tvShow: TvShow,
     onClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = false
 ) {
     with(tvShow) {
         VerticalFeedItem(
@@ -49,7 +50,8 @@ fun VerticalTvShowItem(
             releaseDate = firstAirDate,
             genres = genres.asNames(),
             onClick = { onClick(id) },
-            modifier = modifier
+            modifier = modifier,
+            showLabel = showLabel
         )
     }
 }
@@ -59,7 +61,8 @@ fun VerticalTvShowItem(
 fun VerticalTvShowItem(
     tvShow: TvShowDetails,
     onClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showLabel: Boolean = false
 ) {
     with(tvShow) {
         VerticalFeedItem(
@@ -70,7 +73,8 @@ fun VerticalTvShowItem(
             releaseDate = firstAirDate,
             genres = genres.asNames(),
             onClick = { onClick(id) },
-            modifier = modifier
+            modifier = modifier,
+            showLabel = showLabel
         )
     }
 }

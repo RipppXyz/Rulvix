@@ -39,6 +39,10 @@ import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesPlaceholder
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 import com.zobaer53.zedmovies.data.model.Credits
 import com.zobaer53.zedmovies.data.model.ReleaseDate
+import com.zobaer53.zedmovies.notification.Reminders
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.zobaer53.zedmovies.ui.smallcomponent.RatingItem
 import com.zobaer53.zedmovies.R
 
@@ -204,6 +208,41 @@ internal fun DetailsItem(
                                     text = caption,
                                     style = zedMoviesTheme.typography.medium.h6,
                                     color = zedMoviesTheme.colors.textSecondary
+                                )
+                            }
+                            val releaseDay = releaseDate.epochDay
+                            if (!releaseDate.isReleased && releaseDay != null) {
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                val isTvTitle = type.trim().lowercase() == "tv"
+                                var remindOn by androidx.compose.runtime.remember(id, type) {
+                                    androidx.compose.runtime.mutableStateOf(Reminders.has(context, id, isTvTitle))
+                                }
+                                val askNotif = androidx.activity.compose.rememberLauncherForActivityResult(
+                                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+                                ) { }
+                                Text(
+                                    text = stringResource(if (remindOn) R.string.remind_on else R.string.remind_me),
+                                    style = zedMoviesTheme.typography.semiBold.h5,
+                                    color = if (remindOn) zedMoviesTheme.colors.accent else zedMoviesTheme.colors.textPrimary,
+                                    modifier = Modifier
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                        .background(
+                                            if (remindOn) zedMoviesTheme.colors.accentContainer
+                                            else zedMoviesTheme.colors.primaryVariant
+                                        )
+                                        .clickable {
+                                            if (remindOn) {
+                                                Reminders.remove(context, id, isTvTitle)
+                                                remindOn = false
+                                            } else {
+                                                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                                    askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                                }
+                                                Reminders.add(context, id, isTvTitle, title, releaseDay)
+                                                remindOn = true
+                                            }
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
                                 )
                             }
                         }

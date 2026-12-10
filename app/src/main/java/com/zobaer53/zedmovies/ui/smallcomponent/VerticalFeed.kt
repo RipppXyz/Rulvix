@@ -1,6 +1,7 @@
 package com.zobaer53.zedmovies.ui.smallcomponent
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,8 @@ internal fun VerticalFeedItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = zedMoviesTheme.shapes.small,
-    isPlaceholder: Boolean = false
+    isPlaceholder: Boolean = false,
+    showLabel: Boolean = false
 ) {
     Row(
         modifier = modifier
@@ -88,6 +90,19 @@ internal fun VerticalFeedItem(
                         }
                     )
             )
+            if (showLabel && !isPlaceholder) {
+                Text(
+                    text = stringResource(id = R.string.label_tv),
+                    style = zedMoviesTheme.typography.semiBold.h7,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(zedMoviesTheme.spacing.small)
+                        .clip(zedMoviesTheme.shapes.small)
+                        .background(zedMoviesTheme.colors.accent)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
         }
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Text(

@@ -106,3 +106,16 @@ internal val LocalzedMoviesColors = staticCompositionLocalOf<zedMoviesColors> {
 }
 
 private const val LocalzedMoviesColorsErrorMessage = "No zedMoviesColors provided."
+
+/** Mode AMOLED: latar hitam pekat (piksel mati di layar AMOLED), kartu sedikit di atas hitam. */
+internal val AmoledColorScheme = darkColorScheme(
+    primary = Color.Black,
+    secondary = Color(0xFF0E0808),
+    background = Color.Black,
+    surface = Color.Black
+)
+
+internal val AmoledzedMoviesColors get() = DarkzedMoviesColors.copy(
+    primary = Color.Black,
+    primaryVariant = Color(0xFF0E0808)
+)

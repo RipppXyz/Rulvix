@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.zobaer53.zedmovies.BuildConfig
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.component.redGlow
+import com.zobaer53.zedmovies.ui.designsystem.theme.ThemeSettings
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 import com.zobaer53.zedmovies.update.LocalUpdateViewModel
 import com.zobaer53.zedmovies.update.ManualCheck
@@ -121,6 +122,15 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
                 onShowOffer = { available -> updateViewModel?.showOffer(available) },
                 enabled = updateViewModel != null
             )
+
+            Section(title = "Tampilan") {
+                SwitchRow(
+                    label = stringResource(R.string.amoled_title),
+                    hint = stringResource(R.string.amoled_desc),
+                    checked = ThemeSettings.amoled,
+                    onCheckedChange = { ThemeSettings.setAmoled(context, it) }
+                )
+            }
 
             Section(title = "Aplikasi") {
                 InfoRow("Versi", info.versionName)
@@ -261,6 +271,39 @@ private fun InfoRow(label: String, value: String) {
             color = zedMoviesTheme.colors.textPrimary,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f).padding(start = 16.dp)
+        )
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, hint: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = zedMoviesTheme.typography.medium.h4,
+                color = zedMoviesTheme.colors.textPrimary
+            )
+            Text(
+                text = hint,
+                style = zedMoviesTheme.typography.regular.h6,
+                color = zedMoviesTheme.colors.textSecondary,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedThumbColor = zedMoviesTheme.colors.textPrimary,
+                checkedTrackColor = zedMoviesTheme.colors.accent
+            )
         )
     }
 }

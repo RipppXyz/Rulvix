@@ -1,5 +1,3 @@
-
-
 package com.zobaer53.zedmovies.ui.wishlist.navigation
 
 import androidx.navigation.NavGraphBuilder
@@ -14,9 +12,11 @@ object WishlistDestination : zedMoviesNavigationDestination {
 }
 
 fun NavGraphBuilder.wishlistGraph(
+    onBackButtonClick: () -> Unit,
     onNavigateToDetailsDestination: (MediaType.Details) -> Unit
 ) = composable(route = WishlistDestination.route) {
     WishlistRoute(
+        onBackButtonClick = onBackButtonClick,
         onMovieClick = { onNavigateToDetailsDestination(MediaType.Details.Movie(it)) },
         onTvShowClick = { onNavigateToDetailsDestination(MediaType.Details.TvShow(it)) }
     )

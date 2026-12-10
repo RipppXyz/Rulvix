@@ -255,5 +255,6 @@ fun PosterPlaceholder(width: Int, aspect: Float, modifier: Modifier = Modifier) 
             .aspectRatio(aspect)
             .clip(PosterShape)
             .background(zedMoviesTheme.colors.primaryVariant)
+            .shimmer()
     )
 }

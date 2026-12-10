@@ -55,6 +55,8 @@ import com.zobaer53.zedmovies.ui.smallcomponent.MediaTabPager
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.smallcomponent.MoviesAndTvShowsContainer
 import com.zobaer53.zedmovies.ui.smallcomponent.MoviesContainer
+import com.zobaer53.zedmovies.ui.smallcomponent.SearchResultsContainer
+import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesMessage
 import com.zobaer53.zedmovies.ui.smallcomponent.TvShowsContainer
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asUserMessage
 import com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesCenteredError
@@ -164,53 +166,38 @@ private fun SearchScreen(
         AnimatedContent(targetState = uiState.isSearching, label = "") { isSearching ->
             if (isSearching) {
                 val isFiltered = uiState.filters.isActive
-                MediaTabPager(
-                    moviesTabContent = {
-                        if (uiState.unmatchableMovieGenres.isNotEmpty()) {
-                            NoFilterResults(
-                                modifier = Modifier.fillMaxSize(),
-                                onClearFilters = onResetFilters,
-                                unmatchableGenres = uiState.unmatchableMovieGenres
-                            )
-                        } else if (isFiltered) {
-                            MoviesContainer(
-                                movies = searchMovies,
-                                onClick = onMovieClick,
-                                emptyContent = {
-                                    NoFilterResults(
-                                        modifier = Modifier.fillParentMaxSize(),
-                                        onClearFilters = onResetFilters
-                                    )
-                                }
-                            )
-                        } else {
-                            MoviesContainer(movies = searchMovies, onClick = onMovieClick)
+                val noMovies = uiState.unmatchableMovieGenres.isNotEmpty()
+                val noTv = uiState.unmatchableTvShowGenres.isNotEmpty()
+                if (noMovies && noTv) {
+                    NoFilterResults(
+                        modifier = Modifier.fillMaxSize(),
+                        onClearFilters = onResetFilters,
+                        unmatchableGenres = uiState.unmatchableMovieGenres
+                    )
+                } else {
+                    SearchResultsContainer(
+                        movies = searchMovies,
+                        tvShows = searchTvShows,
+                        onMovieClick = onMovieClick,
+                        onTvShowClick = onTvShowClick,
+                        showMovies = !noMovies,
+                        showTvShows = !noTv,
+                        emptyContent = {
+                            if (isFiltered) {
+                                NoFilterResults(
+                                    modifier = Modifier.fillParentMaxSize(),
+                                    onClearFilters = onResetFilters
+                                )
+                            } else {
+                                zedMoviesMessage(
+                                    modifier = Modifier.fillParentMaxSize(),
+                                    messageResourceId = R.string.search_no_results,
+                                    imageResourceId = R.drawable.no_search_results
+                                )
+                            }
                         }
-                    },
-                    tvShowsTabContent = {
-                        if (uiState.unmatchableTvShowGenres.isNotEmpty()) {
-                            NoFilterResults(
-                                modifier = Modifier.fillMaxSize(),
-                                onClearFilters = onResetFilters,
-                                unmatchableGenres = uiState.unmatchableTvShowGenres,
-                                isTvShows = true
-                            )
-                        } else if (isFiltered) {
-                            TvShowsContainer(
-                                tvShows = searchTvShows,
-                                onClick = onTvShowClick,
-                                emptyContent = {
-                                    NoFilterResults(
-                                        modifier = Modifier.fillParentMaxSize(),
-                                        onClearFilters = onResetFilters
-                                    )
-                                }
-                            )
-                        } else {
-                            TvShowsContainer(tvShows = searchTvShows, onClick = onTvShowClick)
-                        }
-                    }
-                )
+                    )
+                }
             } else {
                 ZedMoviesSwipeRefresh(
                     isRefreshing = uiState.isLoading,

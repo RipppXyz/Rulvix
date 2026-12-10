@@ -1,4 +1,9 @@
-Baris baru "Lanjut nonton" di home: film/serial yang terakhir kamu buka muncul di paling atas.
-Ketuk buat lanjut, tanda silang buat hapus dari daftar.
-Live TV: tombol love di tiap channel buat nandain favorit.
-Channel favorit naik ke paling atas, ada juga filter "Favorit".
+Wishlist sekarang ikon love di samping lonceng, film dan serial digabung, serial ada label TV.
+Tab bawah: Wishlist diganti Football (channel olahraga gratis, jadwal dan skor menyusul).
+Pencarian gabungan film dan serial, serial ada label TV di poster.
+Baris baru "Lanjut nonton" di home.
+Live TV: love buat favorit, titik hijau/merah status channel, tampilan loading skeleton.
+Live TV bisa jadi jendela kecil (PiP) waktu kamu tekan Home.
+Mode AMOLED (hitam pekat) di Pengaturan.
+Tombol "Ingatkan saya" di judul yang belum rilis, ada notifikasi pas Play-nya kebuka.
+Onboarding 3 slide buat pengguna baru, animasi poster lebih halus.

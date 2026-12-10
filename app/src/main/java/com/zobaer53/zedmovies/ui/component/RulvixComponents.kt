@@ -60,6 +60,30 @@ import com.zobaer53.zedmovies.notification.ReleaseBadgeViewModel
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 import kotlinx.coroutines.delay
 
+/** Kilau yang bergeser pelan di atas kotak kosong (skeleton loading). */
+fun Modifier.shimmer(): Modifier = composed {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer")
+    val x by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "shimmerX"
+    )
+    drawBehind {
+        val w = size.width
+        val start = -w + 2f * w * x
+        drawRect(
+            Brush.linearGradient(
+                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.09f), Color.Transparent),
+                start = Offset(start, 0f),
+                end = Offset(start + w, size.height)
+            )
+        )
+    }
+}
+
 /** Soft red light bleeding in from the top-left corner, like in the mockups. */
 fun Modifier.redGlow(color: Color): Modifier = drawBehind {
     drawRect(
@@ -109,6 +133,9 @@ fun Modifier.appear(index: Int): Modifier = composed {
 private const val MaxStaggeredItems = 9
 private const val StaggerMillis = 45L
 
+/** Dipasang NavHost: buka halaman Wish list. Dibaca header di semua tab (ikon love di samping lonceng). */
+val LocalOpenWishlist = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
 fun RulvixHeader(
     onSearchClick: () -> Unit,
@@ -130,10 +157,28 @@ fun RulvixHeader(
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.weight(1f))
+            HeartButton(onClick = LocalOpenWishlist.current)
             BellButton(hasUnread = hasUnread, onClick = onBellClick)
         }
         Spacer(modifier = Modifier.height(12.dp))
         SearchPill(onClick = onSearchClick)
+    }
+}
+
+@Composable
+private fun HeartButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .pressScale(onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_heart_outline),
+            contentDescription = stringResource(id = R.string.wishlist),
+            tint = zedMoviesTheme.colors.textPrimary,
+            modifier = Modifier.size(26.dp)
+        )
     }
 }
 

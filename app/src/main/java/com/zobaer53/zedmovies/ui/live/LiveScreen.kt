@@ -28,7 +28,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import com.zobaer53.zedmovies.ui.component.shimmer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,10 +113,21 @@ internal fun LiveChannelList(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.isLoading && state.channels.isEmpty() ->
-                    CircularProgressIndicator(
-                        color = zedMoviesTheme.colors.accent,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        repeat(7) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(76.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(zedMoviesTheme.colors.primaryVariant)
+                                    .shimmer()
+                            )
+                        }
+                    }
                 state.isError && state.channels.isEmpty() ->
                     CenterMessage(
                         text = stringResource(R.string.live_error),
@@ -124,12 +141,14 @@ internal fun LiveChannelList(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.visible, key = { it.key }) { channel ->
+                        androidx.compose.foundation.layout.Box(modifier = Modifier.animateItem()) {
                         ChannelRow(
                             channel = channel,
                             isFavorite = channel.key in state.favorites,
                             onToggleFavorite = { onToggleFavorite(channel) },
                             onClick = { onChannelClick(channel) }
                         )
+                        }
                     }
                 }
             }
@@ -345,14 +364,32 @@ private fun ChannelRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = channel.group,
-                style = zedMoviesTheme.typography.regular.h6,
-                color = zedMoviesTheme.colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                var status by remember(channel.key) { mutableStateOf(LiveStatus.cached(channel.key)) }
+                LaunchedEffect(channel.key) {
+                    if (status == ChannelStatus.Unknown) status = LiveStatus.check(channel)
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .size(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            when (status) {
+                                ChannelStatus.Up -> Color(0xFF3DDC84)
+                                ChannelStatus.Down -> zedMoviesTheme.colors.accent
+                                ChannelStatus.Unknown -> zedMoviesTheme.colors.textSecondary.copy(alpha = 0.5f)
+                            }
+                        )
+                )
+                Text(
+                    text = channel.group,
+                    style = zedMoviesTheme.typography.regular.h6,
+                    color = zedMoviesTheme.colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         Text(
             text = stringResource(if (channel.isWeb) R.string.live_badge_web else R.string.live_badge),

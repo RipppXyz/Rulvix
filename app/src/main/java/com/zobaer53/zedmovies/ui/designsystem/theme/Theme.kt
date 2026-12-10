@@ -17,20 +17,30 @@ fun zedMoviesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    val amoled = darkTheme && ThemeSettings.amoled
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        colorScheme = when {
+            amoled -> AmoledColorScheme
+            darkTheme -> DarkColorScheme
+            else -> LightColorScheme
+        },
         shapes = Shapes,
         typography = Typography
-    ) { ProvidezedMoviesThemeDependencies(content = content) }
+    ) { ProvidezedMoviesThemeDependencies(amoled = amoled, content = content) }
 }
 
 @Composable
 private fun ProvidezedMoviesThemeDependencies(
+    amoled: Boolean,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(
-        LocalzedMoviesColors provides if (darkTheme) DarkzedMoviesColors else LightzedMoviesColors,
+        LocalzedMoviesColors provides when {
+            amoled -> AmoledzedMoviesColors
+            darkTheme -> DarkzedMoviesColors
+            else -> LightzedMoviesColors
+        },
         LocalzedMoviesShapes provides zedMoviesShapes(),
         LocalzedMoviesTypography provides zedMoviesTypography(),
         LocalzedMoviesSpacing provides zedMoviesSpacing()

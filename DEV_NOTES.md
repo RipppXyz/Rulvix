@@ -127,4 +127,18 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - `ui/home/component/ContinueWatching.kt`: baris poster 110dp + tanda silang hapus. Ketuk = buka `WebViewActivity` lagi (film: pemutar, serial: halaman episode).
 - Favorit channel: `LiveFavorites` (di LiveChannel.kt, SharedPreferences `live_favorites`, simpan `channelKey`), `LiveUiState.favorites`, `visible` naruh favorit di atas, chip "Favorit" (`FavoritesGroup`), ikon love `ic_heart_filled/outline` di baris channel, baris Live TV di tab TV Shows juga favorit duluan.
 - BELUM dikompilasi dan BELUM dites di HP (kode Kotlin cuma dicek kurung seimbang).
-- Rencana tahap berikut: T2 skeleton loading + PiP Live TV; T3 status channel hidup/mati + animasi transisi; T4 onboarding + tema AMOLED; T5 pengingat tayang. (Kualitas manual sudah ada di WebView; Football ditunda.)
+- Digabung ke v33 (lihat bawah), bukan bertahap.
+
+## v33 (semua fitur sisa digabung)
+- Navigasi: `TopLevelDestination.Football` gantiin Wishlist. Wishlist = destination biasa (`WishlistRoute` + tombol back), dibuka lewat ikon love di `RulvixHeader` (`LocalOpenWishlist` CompositionLocal, diprovide di `ZedMoviesNavHost`). Wishlist gabungan film+serial (urut judul, tanpa tab), serial berlabel "TV" (`VerticalFeedItem(showLabel)`).
+- Pencarian: `SearchResultsContainer` (smallcomponent/Container.kt) gabung dua paging source (movie + tv) selang-seling per index, label TV. Filter genre yang gak cocok buat satu jenis menyembunyikan jenis itu.
+- `ui/football/FootballScreen.kt`: channel Live TV yang group/namanya mengandung sport/bola/soccer/football/liga + kartu "jadwal, skor, klasemen segera hadir". Belum ada API sepak bola.
+- Skeleton: `Modifier.shimmer()` (RulvixComponents.kt) di `PosterPlaceholder` dan daftar channel loading.
+- PiP Live TV: `LivePlayerActivity` (`onUserLeaveHint` -> `enterPictureInPictureMode`, tombol disembunyiin, X jendela = finish) + manifest `supportsPictureInPicture`. PiP pemutar film/serial (WebViewActivity) sudah ada dari template.
+- Status channel: `LiveStatus` (probe 2 sumber native pertama, cache 10 mnt, maks 4 paralel) -> titik hijau/merah/abu di `ChannelRow`. Hijau bukan jaminan lancar; channel web-only abu.
+- Animasi: fade-in gambar (Image.kt), `animateItem()` di daftar channel/wishlist/lanjut nonton. Shared element transition BELUM dibuat (sengaja, riskan tanpa kompilasi).
+- Onboarding: `ui/Onboarding.kt`, tampil sekali setelah intro (flag `rulvix_prefs.onboarded`).
+- AMOLED: `ThemeSettings` (SharedPreferences `rulvix_theme`), `AmoledColorScheme`/`AmoledzedMoviesColors` (Color.kt), switch di Settings. Cuma berlaku di tema gelap.
+- Pengingat tayang: `notification/Reminders.kt` (SharedPreferences + AlarmManager.set inexact, receiver juga reschedule saat BOOT_COMPLETED). Tombol "Ingatkan saya" di `DetailsItem` untuk judul belum rilis; bunyi jam 09.00 di hari Play kebuka (rilis + `ReleaseUnlockDelayDays`). Izin POST_NOTIFICATIONS diminta di Android 13+.
+- Kualitas manual (no 4) dan Football penuh (API) ditunda.
+- BELUM dikompilasi dan BELUM dites di HP (cuma cek kurung seimbang + XML valid + cek nama fungsi yang dipanggil).

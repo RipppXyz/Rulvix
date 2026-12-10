@@ -33,7 +33,10 @@ import com.zobaer53.zedmovies.ui.person.LocalPersonClick
 import com.zobaer53.zedmovies.ui.person.PersonDestination
 import com.zobaer53.zedmovies.ui.person.personGraph
 import com.zobaer53.zedmovies.ui.webview.WebViewActivity
+import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
 import com.zobaer53.zedmovies.ui.wishlist.navigation.wishlistGraph
+import com.zobaer53.zedmovies.ui.football.footballGraph
+import com.zobaer53.zedmovies.ui.component.LocalOpenWishlist
 
 @Composable
 fun ZedMoviesNavHost(
@@ -67,7 +70,8 @@ fun ZedMoviesNavHost(
     val openNotifications =
         { onNavigateToDestination(NotificationsDestination, NotificationsDestination.route) }
 
-    CompositionLocalProvider(LocalPersonClick provides openPerson) {
+    val openWishlist = { onNavigateToDestination(WishlistDestination, WishlistDestination.route) }
+    CompositionLocalProvider(LocalPersonClick provides openPerson, LocalOpenWishlist provides openWishlist) {
     NavHost(
         modifier = modifier,
         navController = navController,
@@ -151,7 +155,11 @@ fun ZedMoviesNavHost(
             onNavigateToDetailsDestination = openDetails
         )
         settingsGraph()
-        wishlistGraph(onNavigateToDetailsDestination = openDetails)
+        wishlistGraph(
+            onBackButtonClick = onBackClick,
+            onNavigateToDetailsDestination = openDetails
+        )
+        footballGraph(onSearchClick = openSearch, onBellClick = openNotifications)
         notificationsGraph(
             onBackButtonClick = onBackClick,
             onMovieClick = { openDetails(com.zobaer53.zedmovies.data.model.MediaType.Details.Movie(it)) },

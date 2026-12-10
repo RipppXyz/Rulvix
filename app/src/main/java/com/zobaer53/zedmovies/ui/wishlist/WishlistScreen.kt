@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.remember
+import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesTopAppBar
+import com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesBackButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -31,143 +37,112 @@ import com.zobaer53.zedmovies.ui.smallcomponent.VerticalTvShowItemPlaceholder
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asUserMessage
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WishlistRoute(
+    onBackButtonClick: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WishlistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    WishlistScreen(
-        uiState = uiState,
-        onRefreshMovies = { viewModel.onEvent(WishlistEvent.RefreshMovies) },
-        onRefreshTvShows = { viewModel.onEvent(WishlistEvent.RefreshTvShows) },
-        onMovieClick = onMovieClick,
-        onTvShowClick = onTvShowClick,
-        onRetry = { viewModel.onEvent(WishlistEvent.Retry) },
-        onOfflineModeClick = { viewModel.onEvent(WishlistEvent.ClearError) },
-        modifier = modifier
-    )
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            zedMoviesTopAppBar(
+                titleResourceId = R.string.wishlist,
+                navigationIcon = { zedMoviesBackButton(onClick = onBackButtonClick) }
+            )
+        }
+    ) { innerPadding ->
+        WishlistScreen(
+            uiState = uiState,
+            onRefresh = {
+                viewModel.onEvent(WishlistEvent.RefreshMovies)
+                viewModel.onEvent(WishlistEvent.RefreshTvShows)
+            },
+            onMovieClick = onMovieClick,
+            onTvShowClick = onTvShowClick,
+            onRetry = { viewModel.onEvent(WishlistEvent.Retry) },
+            onOfflineModeClick = { viewModel.onEvent(WishlistEvent.ClearError) },
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
+        )
+    }
+}
+
+/** Satu baris wishlist: film atau serial, diurutkan berdasarkan judul. */
+private sealed interface WishItem {
+    val sortTitle: String
+    val key: String
+    data class Film(val movie: MovieDetails) : WishItem {
+        override val sortTitle get() = movie.title.lowercase()
+        override val key get() = "m" + movie.id
+    }
+    data class Show(val tvShow: TvShowDetails) : WishItem {
+        override val sortTitle get() = tvShow.name.lowercase()
+        override val key get() = "t" + tvShow.id
+    }
 }
 
 @Composable
 private fun WishlistScreen(
     uiState: WishlistUiState,
-    onRefreshMovies: () -> Unit,
-    onRefreshTvShows: () -> Unit,
+    onRefresh: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
     onRetry: () -> Unit,
     onOfflineModeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (uiState.error != null) {
-            zedMoviesCenteredError(
-                errorMessage = uiState.error.asUserMessage(),
-                onRetry = onRetry,
-                shouldShowOfflineMode = uiState.isOfflineModeAvailable,
-                onOfflineModeClick = onOfflineModeClick
-            )
-        } else {
-            MediaTabPager(
-                moviesTabContent = {
-                    MoviesContainer(
-                        movies = uiState.movies,
-                        isLoading = uiState.isMoviesLoading,
-                        onRefresh = onRefreshMovies,
-                        onClick = onMovieClick
-                    )
-                },
-                tvShowsTabContent = {
-                    TvShowsContainer(
-                        tvShows = uiState.tvShows,
-                        isLoading = uiState.isTvShowsLoading,
-                        onRefresh = onRefreshTvShows,
-                        onClick = onTvShowClick
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoviesContainer(
-    movies: List<MovieDetails>,
-    isLoading: Boolean,
-    onRefresh: () -> Unit,
-    onClick: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    emptyContent: @Composable LazyItemScope.() -> Unit = {
-        zedMoviesMessage(
-            modifier = Modifier.fillParentMaxSize(),
-            messageResourceId = R.string.no_movie_wishlist,
-            imageResourceId = R.drawable.no_wishlist_results
+    if (uiState.error != null) {
+        zedMoviesCenteredError(
+            modifier = modifier,
+            errorMessage = uiState.error.asUserMessage(),
+            onRetry = onRetry,
+            shouldShowOfflineMode = uiState.isOfflineModeAvailable,
+            onOfflineModeClick = onOfflineModeClick
         )
+        return
     }
-) {
-    ZedMoviesSwipeRefresh(
-        modifier = modifier,
-        isRefreshing = isLoading,
-        onRefresh = onRefresh
-    ) {
+    val isLoading = uiState.isMoviesLoading || uiState.isTvShowsLoading
+    val wishItems = remember(uiState.movies, uiState.tvShows) {
+        (uiState.movies.map<MovieDetails, WishItem> { WishItem.Film(it) } +
+            uiState.tvShows.map<TvShowDetails, WishItem> { WishItem.Show(it) })
+            .sortedBy { it.sortTitle }
+    }
+    ZedMoviesSwipeRefresh(modifier = modifier, isRefreshing = isLoading, onRefresh = onRefresh) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.medium),
             contentPadding = PaddingValues(zedMoviesTheme.spacing.extraMedium)
         ) {
             when {
-                movies.isNotEmpty() -> {
-                    items(movies) { movie ->
-                        VerticalMovieItem(movie = movie, onClick = onClick)
+                wishItems.isNotEmpty() -> {
+                    items(wishItems, key = { it.key }) { item ->
+                        when (item) {
+                            is WishItem.Film -> VerticalMovieItem(
+                                movie = item.movie,
+                                onClick = onMovieClick,
+                                modifier = Modifier.animateItem()
+                            )
+                            is WishItem.Show -> VerticalTvShowItem(
+                                tvShow = item.tvShow,
+                                onClick = onTvShowClick,
+                                showLabel = true,
+                                modifier = Modifier.animateItem()
+                            )
+                        }
                     }
                 }
-                isLoading -> {
-                    items(PlaceholderCount) { VerticalMovieItemPlaceholder() }
+                isLoading -> items(PlaceholderCount) { VerticalMovieItemPlaceholder() }
+                else -> item {
+                    zedMoviesMessage(
+                        modifier = Modifier.fillParentMaxSize(),
+                        messageResourceId = R.string.wishlist_empty,
+                        imageResourceId = R.drawable.no_wishlist_results
+                    )
                 }
-                else -> item(content = emptyContent)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TvShowsContainer(
-    tvShows: List<TvShowDetails>,
-    isLoading: Boolean,
-    onRefresh: () -> Unit,
-    onClick: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    emptyContent: @Composable LazyItemScope.() -> Unit = {
-        zedMoviesMessage(
-            modifier = Modifier.fillParentMaxSize(),
-            messageResourceId = R.string.no_tv_show_wishlist,
-            imageResourceId = R.drawable.no_wishlist_results
-        )
-    }
-) {
-    ZedMoviesSwipeRefresh(
-        modifier = modifier,
-        isRefreshing = isLoading,
-        onRefresh = onRefresh
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.medium),
-            contentPadding = PaddingValues(zedMoviesTheme.spacing.extraMedium)
-        ) {
-            when {
-                tvShows.isNotEmpty() -> {
-                    items(tvShows) { tvShow ->
-                        VerticalTvShowItem(tvShow = tvShow, onClick = onClick)
-                    }
-                }
-                isLoading -> {
-                    items(PlaceholderCount) { VerticalTvShowItemPlaceholder() }
-                }
-                else -> item(content = emptyContent)
             }
         }
     }

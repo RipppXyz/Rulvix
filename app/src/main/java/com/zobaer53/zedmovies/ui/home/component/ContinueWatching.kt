@@ -54,7 +54,9 @@ internal fun ContinueWatchingRow(
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
         items(items, key = { (if (it.isTv) "t" else "m") + it.id }) { entry ->
-            ContinueCard(entry = entry, onOpen = { onOpen(entry) }, onRemove = { onRemove(entry) })
+            Box(modifier = Modifier.animateItem()) {
+                ContinueCard(entry = entry, onOpen = { onOpen(entry) }, onRemove = { onRemove(entry) })
+            }
         }
     }
 }

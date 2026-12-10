@@ -8,7 +8,7 @@ import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
 import com.zobaer53.zedmovies.ui.movies.navigation.MoviesDestination
 import com.zobaer53.zedmovies.ui.settings.navigation.SettingsDestination
 import com.zobaer53.zedmovies.ui.tvshows.navigation.TvShowsDestination
-import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
+import com.zobaer53.zedmovies.ui.football.FootballDestination
 
 enum class TopLevelDestination(
     override val route: String,
@@ -34,11 +34,11 @@ enum class TopLevelDestination(
         iconResourceId = R.drawable.ic_tv,
         textResourceId = R.string.tv_shows
     ),
-    Wishlist(
-        route = WishlistDestination.route,
-        destination = WishlistDestination.destination,
-        iconResourceId = R.drawable.ic_wishlist,
-        textResourceId = R.string.wishlist
+    Football(
+        route = FootballDestination.route,
+        destination = FootballDestination.destination,
+        iconResourceId = R.drawable.ic_football,
+        textResourceId = R.string.football
     ),
     Settings(
         route = SettingsDestination.route,

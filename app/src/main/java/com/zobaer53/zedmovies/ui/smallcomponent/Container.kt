@@ -168,6 +168,95 @@ fun MoviesContainer(
     }
 }
 
+/**
+ * Hasil pencarian gabungan: film dan serial dalam satu daftar (selang-seling), serial pakai
+ * label "TV" di poster. [showMovies]/[showTvShows] false = jenis itu disembunyiin (misal filter
+ * genre yang gak ada di film).
+ */
+@Composable
+fun SearchResultsContainer(
+    movies: LazyPagingItems<Movie>,
+    tvShows: LazyPagingItems<TvShow>,
+    onMovieClick: (Int) -> Unit,
+    onTvShowClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    showMovies: Boolean = true,
+    showTvShows: Boolean = true,
+    emptyContent: @Composable LazyItemScope.() -> Unit = {
+        zedMoviesMessage(
+            modifier = Modifier.fillParentMaxSize(),
+            messageResourceId = R.string.search_no_results,
+            imageResourceId = R.drawable.no_search_results
+        )
+    }
+) {
+    val movieCount = if (showMovies) movies.itemCount else 0
+    val tvCount = if (showTvShows) tvShows.itemCount else 0
+    val rows = maxOf(movieCount, tvCount)
+    val refreshing = (showMovies && movies.loadState.refresh.isLoading) ||
+        (showTvShows && tvShows.loadState.refresh.isLoading)
+    val appending = (showMovies && movies.loadState.append.isLoading) ||
+        (showTvShows && tvShows.loadState.append.isLoading)
+    val failed = (!showMovies || movies.loadState.refresh.isError) &&
+        (!showTvShows || tvShows.loadState.refresh.isError)
+    ZedMoviesSwipeRefresh(
+        modifier = modifier,
+        isRefreshing = refreshing,
+        onRefresh = {
+            movies.refresh()
+            tvShows.refresh()
+        }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.medium),
+            contentPadding = PaddingValues(zedMoviesTheme.spacing.extraMedium)
+        ) {
+            when {
+                rows > 0 -> {
+                    items(count = rows) { index ->
+                        Column(verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.medium)) {
+                            if (index < movieCount) {
+                                val movie = movies[index]
+                                if (movie == null) {
+                                    VerticalMovieItemPlaceholder()
+                                } else {
+                                    VerticalMovieItem(movie = movie, onClick = onMovieClick)
+                                }
+                            }
+                            if (index < tvCount) {
+                                val show = tvShows[index]
+                                if (show == null) {
+                                    VerticalTvShowItemPlaceholder()
+                                } else {
+                                    VerticalTvShowItem(tvShow = show, onClick = onTvShowClick, showLabel = true)
+                                }
+                            }
+                        }
+                    }
+                }
+                refreshing -> items(PlaceholderCount) { VerticalMovieItemPlaceholder() }
+                failed -> item {
+                    zedMoviesCenteredBox(modifier = Modifier.fillParentMaxSize()) {
+                        zedMoviesError(
+                            modifier = Modifier.fillMaxWidth(),
+                            errorMessage = movies.loadState.refresh.error.asUserMessage(),
+                            onRetry = {
+                                movies.retry()
+                                tvShows.retry()
+                            }
+                        )
+                    }
+                }
+                else -> item(content = emptyContent)
+            }
+            if (appending) {
+                item { zedMoviesCenteredBox(modifier = Modifier.fillMaxWidth()) { zedMoviesCircularProgressIndicator() } }
+            }
+        }
+    }
+}
+
 @Composable
 fun TvShowsContainer(
     tvShows: LazyPagingItems<TvShow>,
