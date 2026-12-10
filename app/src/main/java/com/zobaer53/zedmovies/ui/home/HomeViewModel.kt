@@ -6,8 +6,15 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zobaer53.zedmovies.data.common.result.handle
+import com.zobaer53.zedmovies.domain.model.MovieDetailsModel
 import com.zobaer53.zedmovies.domain.model.MovieModel
+import com.zobaer53.zedmovies.domain.model.TvShowDetailsModel
 import com.zobaer53.zedmovies.domain.model.TvShowModel
+import com.zobaer53.zedmovies.data.common.result.ZedMoviesResult
+import com.zobaer53.zedmovies.data.recent.RecentEntry
+import com.zobaer53.zedmovies.data.recent.RecentWatchStore
+import com.zobaer53.zedmovies.domain.usecase.GetMovieDetailsUseCase
+import com.zobaer53.zedmovies.domain.usecase.GetTvShowDetailsUseCase
 import com.zobaer53.zedmovies.domain.usecase.GetMoviesUseCase
 import com.zobaer53.zedmovies.domain.usecase.GetTvShowsUseCase
 import com.zobaer53.zedmovies.data.model.MediaType
@@ -20,6 +27,8 @@ import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asTvShow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,13 +37,50 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val getMoviesUseCase: GetMoviesUseCase,
-    private val getTvShowsUseCase: GetTvShowsUseCase
+    private val getTvShowsUseCase: GetTvShowsUseCase,
+    private val getMovieDetailsUseCase: GetMovieDetailsUseCase,
+    private val getTvShowDetailsUseCase: GetTvShowDetailsUseCase,
+    private val recentWatchStore: RecentWatchStore
 ) : ViewModel(), EventHandler<HomeEvent> {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
 
+    /** Baris "Lanjut nonton": judul yang terakhir dibuka (belum nampil kalau judulnya belum ke-load). */
+    val recent: StateFlow<List<RecentEntry>> = recentWatchStore.items
+
+    // Judul yang metadatanya (judul + poster) sudah pernah diminta, biar gak diminta berulang.
+    private val metaRequested = mutableSetOf<Pair<Int, Boolean>>()
+
     init {
         loadContent()
+        viewModelScope.launch {
+            recentWatchStore.items.collect { list ->
+                list.filter { it.title.isBlank() && metaRequested.add(it.id to it.isTv) }
+                    .forEach(::resolveMeta)
+            }
+        }
+    }
+
+    fun removeRecent(entry: RecentEntry) = recentWatchStore.remove(entry.id, entry.isTv)
+
+    // Ambil judul + poster dari TMDB (lewat use case detail yang sama dengan halaman detail).
+    @Suppress("UNCHECKED_CAST")
+    private fun resolveMeta(entry: RecentEntry) {
+        viewModelScope.launch {
+            runCatching {
+                if (entry.isTv) {
+                    val r = getTvShowDetailsUseCase(entry.id).first { it is ZedMoviesResult.Success<*> }
+                    (r as ZedMoviesResult.Success<TvShowDetailsModel?>).value?.let {
+                        recentWatchStore.setMeta(entry.id, true, it.name, it.posterPath)
+                    }
+                } else {
+                    val r = getMovieDetailsUseCase(entry.id).first { it is ZedMoviesResult.Success<*> }
+                    (r as ZedMoviesResult.Success<MovieDetailsModel?>).value?.let {
+                        recentWatchStore.setMeta(entry.id, false, it.title, it.posterPath)
+                    }
+                }
+            }.onFailure { metaRequested.remove(entry.id to entry.isTv) }
+        }
     }
 
     override fun onEvent(event: HomeEvent) = when (event) {

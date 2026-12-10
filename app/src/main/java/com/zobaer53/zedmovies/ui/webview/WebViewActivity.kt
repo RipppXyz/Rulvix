@@ -42,12 +42,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.zobaer53.zedmovies.R
 import java.lang.ref.WeakReference
+import com.zobaer53.zedmovies.data.recent.RecentWatchStore
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import io.github.edsuns.adfilter.AdFilter
 
 
 @AndroidEntryPoint
 class WebViewActivity : ComponentActivity()  {
+    @Inject lateinit var recentWatchStore: RecentWatchStore
+
     private val viewModel: PlaybackViewModel by viewModels()
     private val controller = PlayerController()
 
@@ -83,6 +87,8 @@ class WebViewActivity : ComponentActivity()  {
         val type = intent.getStringExtra("type") ?: ""
         val isTv = type.trim().lowercase() == "tv"
         isVideoPage = !isTv
+        // Masuk daftar "Lanjut nonton" di home.
+        recentWatchStore.record(tmdbId, isTv)
         // Lega-in memori buat player: gambar poster di layar belakang dibuang dari RAM
         // (dimuat ulang dari cache disk pas balik).
         SingletonImageLoader.get(this).memoryCache?.clear()

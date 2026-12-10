@@ -1,2 +1,4 @@
-Intro Rulvix+ disederhanain: huruf R zoom masuk terus hilang ke home.
-Efek cahaya warna-warni di akhir intro dibuang.
+Baris baru "Lanjut nonton" di home: film/serial yang terakhir kamu buka muncul di paling atas.
+Ketuk buat lanjut, tanda silang buat hapus dari daftar.
+Live TV: tombol love di tiap channel buat nandain favorit.
+Channel favorit naik ke paling atas, ada juga filter "Favorit".

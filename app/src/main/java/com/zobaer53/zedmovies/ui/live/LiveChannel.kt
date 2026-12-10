@@ -189,3 +189,18 @@ internal object LiveHistory {
         return listOf(usable[i]) + usable.filterIndexed { j, _ -> j != i }
     }
 }
+
+/** Channel favorit (disimpan per [channelKey]); tampil paling atas di daftar channel. */
+internal object LiveFavorites {
+    private const val KEY = "favorites"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences("live_favorites", Context.MODE_PRIVATE)
+
+    fun load(context: Context): Set<String> =
+        runCatching { prefs(context).getStringSet(KEY, emptySet()).orEmpty().toSet() }.getOrDefault(emptySet())
+
+    fun save(context: Context, keys: Set<String>) {
+        runCatching { prefs(context).edit().putStringSet(KEY, keys).apply() }
+    }
+}

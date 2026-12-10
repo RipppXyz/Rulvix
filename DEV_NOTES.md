@@ -120,3 +120,11 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 
 ## v31 (intro, versi simpel)
 - User gak mau efek cahaya ala Netflix. Fase zoom v30 diganti: R+ zoom masuk tembus lubang huruf R sampai layar hitam, tanpa berkas cahaya/kilau/blur vertikal. Durasi video 8,4 dtk. Skrip: `scripts/rulvix_intro_outro.py` (sambung dari frame 7,0 video lama). Kode Kotlin gak berubah. Belum dites di HP.
+
+## v32 (tahap 1 dari 5: Lanjut nonton + Favorit channel)
+- `data/recent/RecentWatchStore.kt` (@Singleton, SharedPreferences JSON, maks 15): judul yang dibuka di `WebViewActivity` dicatat lewat `record(id, isTv)` (di onCreate). Yang disimpan cuma judul yang DIBUKA, bukan posisi menit film (situs stream cuma ngasih resume TV, dan itu sudah diurus Room `last_watched_episodes`). Sengaja bukan Room supaya gak perlu migrasi (schema JSON + AutoMigration).
+- `HomeViewModel`: `recent` (flow dari store) + `resolveMeta()` ambil judul/poster lewat `GetMovieDetailsUseCase`/`GetTvShowDetailsUseCase` (pertama kali saja, lalu disimpan di store). Baris nampil kalau judul sudah ada.
+- `ui/home/component/ContinueWatching.kt`: baris poster 110dp + tanda silang hapus. Ketuk = buka `WebViewActivity` lagi (film: pemutar, serial: halaman episode).
+- Favorit channel: `LiveFavorites` (di LiveChannel.kt, SharedPreferences `live_favorites`, simpan `channelKey`), `LiveUiState.favorites`, `visible` naruh favorit di atas, chip "Favorit" (`FavoritesGroup`), ikon love `ic_heart_filled/outline` di baris channel, baris Live TV di tab TV Shows juga favorit duluan.
+- BELUM dikompilasi dan BELUM dites di HP (kode Kotlin cuma dicek kurung seimbang).
+- Rencana tahap berikut: T2 skeleton loading + PiP Live TV; T3 status channel hidup/mati + animasi transisi; T4 onboarding + tema AMOLED; T5 pengingat tayang. (Kualitas manual sudah ada di WebView; Football ditunda.)

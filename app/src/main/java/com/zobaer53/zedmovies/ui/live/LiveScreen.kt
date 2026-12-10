@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -71,6 +73,7 @@ internal fun LiveChannelsRoute(
             onGroupChange = viewModel::onGroupChange,
             onRetry = { viewModel.load(forceRefresh = true) },
             onChannelClick = { launchLivePlayer(context, it) },
+            onToggleFavorite = viewModel::toggleFavorite,
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
         )
     }
@@ -84,6 +87,7 @@ internal fun LiveChannelList(
     onGroupChange: (String?) -> Unit,
     onRetry: () -> Unit,
     onChannelClick: (LiveChannel) -> Unit,
+    onToggleFavorite: (LiveChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -93,7 +97,12 @@ internal fun LiveChannelList(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         )
         if (state.groups.size > 1) {
-            GroupChips(groups = state.groups, selected = state.group, onSelect = onGroupChange)
+            GroupChips(
+                groups = state.groups,
+                selected = state.group,
+                hasFavorites = state.favorites.isNotEmpty(),
+                onSelect = onGroupChange
+            )
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -115,7 +124,12 @@ internal fun LiveChannelList(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.visible, key = { it.key }) { channel ->
-                        ChannelRow(channel = channel, onClick = { onChannelClick(channel) })
+                        ChannelRow(
+                            channel = channel,
+                            isFavorite = channel.key in state.favorites,
+                            onToggleFavorite = { onToggleFavorite(channel) },
+                            onClick = { onChannelClick(channel) }
+                        )
                     }
                 }
             }
@@ -144,7 +158,10 @@ internal fun LazyGridScope.liveChannelsSection(
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(state.channels.take(MaxRowChannels), key = { it.key }) { channel ->
+                items(
+                    state.channels.sortedByDescending { it.key in state.favorites }.take(MaxRowChannels),
+                    key = { it.key }
+                ) { channel ->
                     ChannelCard(channel = channel, onClick = { onChannelClick(channel) })
                 }
             }
@@ -240,12 +257,25 @@ private fun SearchBox(query: String, onQueryChange: (String) -> Unit, modifier: 
 }
 
 @Composable
-private fun GroupChips(groups: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun GroupChips(
+    groups: List<String>,
+    selected: String?,
+    hasFavorites: Boolean,
+    onSelect: (String?) -> Unit
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { Chip(text = stringResource(R.string.live_all), selected = selected == null) { onSelect(null) } }
+        if (hasFavorites) {
+            item {
+                Chip(
+                    text = "\u2665 " + stringResource(R.string.live_favorites),
+                    selected = selected == FavoritesGroup
+                ) { onSelect(if (selected == FavoritesGroup) null else FavoritesGroup) }
+            }
+        }
         items(groups) { group ->
             Chip(text = group, selected = group == selected) { onSelect(if (group == selected) null else group) }
         }
@@ -270,7 +300,12 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChannelRow(channel: LiveChannel, onClick: () -> Unit) {
+private fun ChannelRow(
+    channel: LiveChannel,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onClick: () -> Unit
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -327,6 +362,17 @@ private fun ChannelRow(channel: LiveChannel, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(6.dp))
                 .background(zedMoviesTheme.colors.accentContainer)
                 .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+        Icon(
+            painter = painterResource(if (isFavorite) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline),
+            contentDescription = stringResource(if (isFavorite) R.string.live_fav_remove else R.string.live_fav_add),
+            tint = if (isFavorite) zedMoviesTheme.colors.accent else zedMoviesTheme.colors.textSecondary,
+            modifier = Modifier
+                .padding(start = 6.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onToggleFavorite)
+                .padding(9.dp)
         )
     }
 }
