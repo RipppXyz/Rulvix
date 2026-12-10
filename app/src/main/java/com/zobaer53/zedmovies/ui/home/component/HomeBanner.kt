@@ -334,7 +334,7 @@ private fun BannerCard(
                 ) {
                     if (item.released) {
                         Text("▶", fontSize = 13.sp, color = Color.White)
-                        Text("Play", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(stringResource(R.string.play), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     } else {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_lock),

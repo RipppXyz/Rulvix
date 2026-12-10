@@ -7,6 +7,11 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -63,7 +68,8 @@ fun RatingItem(
     modifier: Modifier = Modifier,
     tmdbId: Int = 0,
     playLabel: String? = null,
-    locked: Boolean = false
+    locked: Boolean = false,
+    big: Boolean = false
 ) {
     if (rating < 0.0) {
         NotRatedChip(modifier)
@@ -91,8 +97,10 @@ fun RatingItem(
         animationSpec = tween(300),
         label = "playContent"
     )
+    val bigPlay = isPlay && big
     Card(
         modifier = modifier
+            .then(if (bigPlay) Modifier.fillMaxWidth().height(BigPlayHeight) else Modifier)
             .offset { IntOffset(shake.value.roundToInt(), 0) }
             .then(
                 if (isPlay) {
@@ -126,19 +134,23 @@ fun RatingItem(
                     Modifier
                 }
             ),
-        shape = zedMoviesTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = container, contentColor = content)
+        shape = if (bigPlay) RoundedCornerShape(14.dp) else zedMoviesTheme.shapes.small,
+        colors = CardDefaults.cardColors(
+            containerColor = container,
+            contentColor = if (bigPlay && !locked) Color.White else content
+        )
     ) {
         Row(
-            modifier = Modifier.padding(
+            modifier = (if (bigPlay) Modifier.fillMaxSize() else Modifier).padding(
                 horizontal = zedMoviesTheme.spacing.small,
                 vertical = zedMoviesTheme.spacing.extraSmall
             ),
+            horizontalArrangement = if (bigPlay) Arrangement.Center else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isPlay) {
                 zedMoviesIcon(
-                    modifier = Modifier.size(RatingIconSize),
+                    modifier = Modifier.size(if (bigPlay) 30.dp else RatingIconSize),
                     iconResourceId = if (locked) R.drawable.ic_lock else R.drawable.ic_play,
                     contentDescription = stringResource(id = R.string.play)
                 )
@@ -148,7 +160,7 @@ fun RatingItem(
                         locked -> stringResource(id = R.string.play_locked)
                         else -> playLabel ?: stringResource(id = R.string.play)
                     },
-                    style = zedMoviesTheme.typography.semiBold.h6
+                    style = if (bigPlay) zedMoviesTheme.typography.semiBold.h4 else zedMoviesTheme.typography.semiBold.h6
                 )
             } else {
                 zedMoviesIcon(
@@ -167,3 +179,4 @@ fun RatingItem(
 }
 
 private val RatingIconSize = 16.dp
+private val BigPlayHeight = 54.dp

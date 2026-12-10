@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.live
 
+import com.zobaer53.zedmovies.R
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
@@ -43,6 +44,10 @@ import java.util.concurrent.TimeUnit
  * (sisanya disembunyiin).
  */
 class LiveWebActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.zobaer53.zedmovies.ui.AppLanguage.wrap(newBase))
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var root: FrameLayout
     private lateinit var status: TextView
@@ -138,7 +143,7 @@ class LiveWebActivity : ComponentActivity() {
         }
         progress = ProgressBar(this).apply { isIndeterminate = true }
         status = TextView(this).apply {
-            text = "Nyambungin siaran..."
+            text = getString(R.string.live_connecting)
             setTextColor(Color.WHITE)
             textSize = 13f
             gravity = Gravity.CENTER
@@ -189,16 +194,12 @@ class LiveWebActivity : ComponentActivity() {
             setOnClickListener {
                 if (isFinishing) return@setOnClickListener
                 android.app.AlertDialog.Builder(this@LiveWebActivity)
-                    .setTitle("Skip sumber ini?")
-                    .setMessage(
-                        "Pakai ini kalau videonya item atau malah muter channel lain.\n\n" +
-                            "Sumber ini bakal ditandai jelek dan GAK AKAN ditampilin lagi buat $channelName. " +
-                            "Lanjut pindah ke sumber lain?"
-                    )
-                    .setPositiveButton("Ya, skip") { _, _ ->
+                    .setTitle(getString(R.string.live_web_skip_title))
+                    .setMessage(getString(R.string.live_web_skip_msg, channelName))
+                    .setPositiveButton(getString(R.string.live_skip_confirm)) { _, _ ->
                         if (sourceIndex + 1 >= sources.size) {
                             android.widget.Toast.makeText(
-                                this@LiveWebActivity, "Gak ada sumber lain buat channel ini.", android.widget.Toast.LENGTH_SHORT
+                                this@LiveWebActivity, getString(R.string.live_no_other_source), android.widget.Toast.LENGTH_SHORT
                             ).show()
                         } else {
                             LiveHistory.markBad(this@LiveWebActivity, channelName, pageUrl)
@@ -206,7 +207,7 @@ class LiveWebActivity : ComponentActivity() {
                             openNextSource()
                         }
                     }
-                    .setNegativeButton("Batal", null)
+                    .setNegativeButton(getString(R.string.upd_btn_cancel), null)
                     .show()
             }
         }

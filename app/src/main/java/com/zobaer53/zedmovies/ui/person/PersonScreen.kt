@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.ui.person
 
+import com.zobaer53.zedmovies.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,10 +74,10 @@ fun PersonRoute(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Gagal memuat data aktor.", color = zedMoviesTheme.colors.textSecondary)
+                Text(stringResource(R.string.person_error), color = zedMoviesTheme.colors.textSecondary)
                 Text(
                     modifier = Modifier.clickable(onClick = viewModel::load).padding(12.dp),
-                    text = "Coba lagi",
+                    text = stringResource(R.string.retry),
                     color = zedMoviesTheme.colors.accent,
                     fontWeight = FontWeight.Bold
                 )
@@ -149,7 +151,7 @@ private fun PersonContent(state: PersonUiState.Success, onMediaClick: (MediaType
                     if (biography.length > 280) {
                         Text(
                             modifier = Modifier.clickable { expanded = !expanded }.padding(vertical = 8.dp),
-                            text = if (expanded) "Tampilkan lebih sedikit" else "Selengkapnya",
+                            text = if (expanded) stringResource(R.string.person_less) else stringResource(R.string.person_more),
                             color = zedMoviesTheme.colors.accent,
                             fontWeight = FontWeight.Bold
                         )
@@ -162,7 +164,7 @@ private fun PersonContent(state: PersonUiState.Success, onMediaClick: (MediaType
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        text = "Dikenal lewat",
+                        text = stringResource(R.string.person_known_for_title),
                         style = zedMoviesTheme.typography.semiBold.h4,
                         color = zedMoviesTheme.colors.textPrimary
                     )
@@ -209,7 +211,7 @@ private fun PersonContent(state: PersonUiState.Success, onMediaClick: (MediaType
             item {
                 Text(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    text = "Pernah main di",
+                    text = stringResource(R.string.person_acted_in),
                     style = zedMoviesTheme.typography.semiBold.h4,
                     color = zedMoviesTheme.colors.textPrimary
                 )
@@ -268,16 +270,27 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun PersonalInfo(person: NetworkPerson) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val locale = com.zobaer53.zedmovies.ui.AppLanguage.locale(context)
+    val lKnownFor = stringResource(R.string.person_known_dept)
+    val lGender = stringResource(R.string.person_gender)
+    val lBorn = stringResource(R.string.person_birthday)
+    val lDied = stringResource(R.string.person_deathday)
+    val lPlace = stringResource(R.string.person_birthplace)
+    val lAlso = stringResource(R.string.person_also_known)
+    val gender = genderName(person.gender)
+    val dept = person.knownForDepartment?.takeIf { it.isNotBlank() }?.let { departmentName(it) }
+    val ageText = ageSuffix(person, stringResource(R.string.person_age, ageYears(person)))
     val rows = buildList {
-        person.knownForDepartment?.takeIf { it.isNotBlank() }?.let { add("Dikenal untuk" to departmentName(it)) }
-        add("Jenis kelamin" to genderName(person.gender))
-        formatDate(person.birthday)?.let { add("Tanggal lahir" to it + ageSuffix(person)) }
-        formatDate(person.deathday)?.let { add("Meninggal" to it) }
-        person.placeOfBirth?.takeIf { it.isNotBlank() }?.let { add("Tempat lahir" to it) }
+        dept?.let { add(lKnownFor to it) }
+        add(lGender to gender)
+        formatDate(person.birthday, locale)?.let { add(lBorn to it + ageText) }
+        formatDate(person.deathday, locale)?.let { add(lDied to it) }
+        person.placeOfBirth?.takeIf { it.isNotBlank() }?.let { add(lPlace to it) }
         val others = person.alsoKnownAs.filter { it.isNotBlank() }.take(3)
-        if (others.isNotEmpty()) add("Dikenal juga sebagai" to others.joinToString(", "))
+        if (others.isNotEmpty()) add(lAlso to others.joinToString(", "))
     }
-    Section("Informasi pribadi") {
+    Section(stringResource(R.string.person_info_title)) {
         rows.forEach { (label, value) ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -304,37 +317,44 @@ private fun NetworkPersonCredit.displayTitle(): String =
 private fun NetworkPersonCredit.toDetails(): MediaType.Details =
     if (mediaType == "tv") MediaType.Details.TvShow(id) else MediaType.Details.Movie(id)
 
-private fun genderName(gender: Int?): String = when (gender) {
-    1 -> "Perempuan"
-    2 -> "Laki-laki"
-    3 -> "Non-biner"
-    else -> "Tidak diketahui"
-}
+@Composable
+private fun genderName(gender: Int?): String = stringResource(
+    when (gender) {
+        1 -> R.string.gender_female
+        2 -> R.string.gender_male
+        3 -> R.string.gender_nonbinary
+        else -> R.string.gender_unknown
+    }
+)
 
+@Composable
 private fun departmentName(value: String): String = when (value) {
-    "Acting" -> "Akting"
-    "Directing" -> "Penyutradaraan"
-    "Writing" -> "Penulisan"
-    "Production" -> "Produksi"
-    "Sound" -> "Tata suara"
-    "Camera" -> "Sinematografi"
-    "Editing" -> "Penyuntingan"
-    "Art" -> "Seni"
-    "Crew" -> "Kru"
+    "Acting" -> stringResource(R.string.dept_acting)
+    "Directing" -> stringResource(R.string.dept_directing)
+    "Writing" -> stringResource(R.string.dept_writing)
+    "Production" -> stringResource(R.string.dept_production)
+    "Sound" -> stringResource(R.string.dept_sound)
+    "Camera" -> stringResource(R.string.dept_camera)
+    "Editing" -> stringResource(R.string.dept_editing)
+    "Art" -> stringResource(R.string.dept_art)
+    "Crew" -> stringResource(R.string.dept_crew)
     else -> value
 }
 
-private fun formatDate(value: String?): String? = try {
+private fun formatDate(value: String?, locale: Locale): String? = try {
     if (value.isNullOrBlank()) null
-    else LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID")))
+    else LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
 } catch (e: Exception) {
     null
 }
 
-private fun ageSuffix(person: NetworkPerson): String = try {
+/** Umur dalam tahun, atau -1 kalau tanggal lahirnya gak ada/rusak. */
+private fun ageYears(person: NetworkPerson): Int = try {
     val birth = LocalDate.parse(person.birthday)
     val end = if (person.deathday.isNullOrBlank()) LocalDate.now() else LocalDate.parse(person.deathday)
-    " (${Period.between(birth, end).years} tahun)"
+    Period.between(birth, end).years
 } catch (e: Exception) {
-    ""
+    -1
 }
+
+private fun ageSuffix(person: NetworkPerson, text: String): String = if (ageYears(person) >= 0) " $text" else ""

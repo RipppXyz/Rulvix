@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -53,19 +54,21 @@ fun zedMoviesBottomBar(
     color: Color = zedMoviesTheme.colors.primary
 ) {
     val shape = RoundedCornerShape(34.dp)
-    Surface(modifier = modifier, color = color) {
+    // Surface transparan: yang kelihatan cuma pil yang melayang, bukan bar penuh di bawah.
+    Surface(modifier = modifier, color = Color.Transparent) {
         Box(
             modifier = Modifier
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
                 )
-                .padding(horizontal = 10.dp, vertical = 8.dp)
+                .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 12.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .shadow(elevation = 14.dp, shape = shape, ambientColor = Color.Black, spotColor = Color.Black)
                     .clip(shape)
-                    .background(zedMoviesTheme.colors.primaryVariant)
+                    .background(zedMoviesTheme.colors.primaryVariant.copy(alpha = 0.96f))
                     .border(
                         BorderStroke(1.dp, zedMoviesTheme.colors.textSecondary.copy(alpha = 0.14f)),
                         shape

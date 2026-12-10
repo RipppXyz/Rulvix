@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.component
 
+import com.zobaer53.zedmovies.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ fun BrowseGridCard(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text(if (saved) "Hapus dari Wishlist" else "Tambah ke Wishlist") },
+                        text = { Text(stringResource(if (saved) R.string.wishlist_item_remove else R.string.wishlist_item_add)) },
                         onClick = {
                             menuOpen = false
                             onToggleWishlist()

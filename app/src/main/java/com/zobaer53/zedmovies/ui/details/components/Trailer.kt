@@ -1,7 +1,9 @@
 package com.zobaer53.zedmovies.ui.details.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -39,20 +42,24 @@ internal fun TrailerItem(
         )
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = zedMoviesTheme.spacing.small,
-                vertical = zedMoviesTheme.spacing.extraSmall
-            )
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = zedMoviesTheme.spacing.small,
+                    vertical = 12.dp
+                ),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             zedMoviesIcon(
-                modifier = Modifier.size(TrailerIconSize),
+                modifier = Modifier.size(22.dp),
                 iconResourceId = R.drawable.ic_film,
                 contentDescription = null
             )
             Spacer(modifier = Modifier.width(zedMoviesTheme.spacing.extraSmall))
             Text(
                 text = stringResource(id = R.string.trailer),
-                style = zedMoviesTheme.typography.semiBold.h6
+                style = zedMoviesTheme.typography.semiBold.h5
             )
         }
     }

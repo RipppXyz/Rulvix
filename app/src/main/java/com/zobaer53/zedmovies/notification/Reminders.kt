@@ -102,6 +102,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra("id", 0)
         val isTv = intent.getBooleanExtra("tv", false)
         val title = intent.getStringExtra("title").orEmpty().ifBlank { "Rulvix+" }
+        val localized = com.zobaer53.zedmovies.ui.AppLanguage.wrap(context)
         runCatching {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -115,7 +116,7 @@ class ReminderReceiver : BroadcastReceiver() {
             }
             val notification = NotificationCompat.Builder(context, Reminders.ChannelId)
                 .setSmallIcon(R.drawable.ic_bell)
-                .setContentTitle(context.getString(R.string.remind_notif_title))
+                .setContentTitle(localized.getString(R.string.remind_notif_title))
                 .setContentText(title)
                 .setContentIntent(tap)
                 .setAutoCancel(true)

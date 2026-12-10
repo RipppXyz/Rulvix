@@ -50,6 +50,10 @@ import io.github.edsuns.adfilter.AdFilter
 
 @AndroidEntryPoint
 class WebViewActivity : ComponentActivity()  {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.zobaer53.zedmovies.ui.AppLanguage.wrap(newBase))
+    }
+
     @Inject lateinit var recentWatchStore: RecentWatchStore
 
     private val viewModel: PlaybackViewModel by viewModels()

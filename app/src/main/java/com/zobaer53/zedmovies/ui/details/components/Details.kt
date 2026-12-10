@@ -91,7 +91,18 @@ internal fun DetailsItem(
                     contentDescription = title
                 )
             }
-            zedMoviesOverlay(color = zedMoviesTheme.colors.primary, alpha = BackdropAlpha)
+            // Gradien ala Netflix: atas agak terang biar backdrop kelihatan, bawah menyatu ke background.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to zedMoviesTheme.colors.primary.copy(alpha = 0.25f),
+                            0.55f to zedMoviesTheme.colors.primary.copy(alpha = 0.72f),
+                            1f to zedMoviesTheme.colors.primary
+                        )
+                    )
+            )
         }
 
         Scaffold(
@@ -176,13 +187,16 @@ internal fun DetailsItem(
                                 rating = PlaceholderRating
                             )
                         } else {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.small),
-                                verticalAlignment = Alignment.CenterVertically
+                            if (voteAverage > 0.0) {
+                                RatingItem("", "", "", rating = voteAverage)
+                            }
+                            // Tombol Play gede selebar layar, kayak Netflix.
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                if (voteAverage > 0.0) {
-                                    RatingItem("", "", "", rating = voteAverage)
-                                }
                                 RatingItem(
                                     type,
                                     title,
@@ -190,9 +204,10 @@ internal fun DetailsItem(
                                     rating = 0.0,
                                     tmdbId = id,
                                     playLabel = playLabel,
-                                    locked = !releaseDate.isReleased
+                                    locked = !releaseDate.isReleased,
+                                    big = true
                                 )
-                                if (trailerKey != null) TrailerItem(trailerKey = trailerKey)
+                                if (trailerKey != null) TrailerItem(trailerKey = trailerKey, modifier = Modifier.fillMaxWidth())
                             }
                             val caption = if (releaseDate.isReleased) {
                                 playCaption
@@ -288,9 +303,9 @@ internal fun DetailsItemPlaceholder(
     )
 }
 
-private val BackdropHeight = 552.dp
-private val PosterWidth = 205.dp
-private val PosterHeight = 287.dp
+private val BackdropHeight = 600.dp
+private val PosterWidth = 230.dp
+private val PosterHeight = 322.dp
 private const val BackdropAlpha = 0.2f
 private const val GenreSeparator = ", "
 private const val PlaceholderText = ""

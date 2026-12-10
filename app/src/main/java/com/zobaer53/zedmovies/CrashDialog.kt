@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies
 
+import androidx.compose.ui.res.stringResource
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -25,12 +26,13 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun CrashDialog(log: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val copiedText = stringResource(R.string.crash_copied)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rulvix+ sempat crash") },
+        title = { Text(stringResource(R.string.crash_title)) },
         text = {
             Column {
-                Text("Tekan Salin lalu kirim isinya ke developer.", fontSize = 13.sp)
+                Text(stringResource(R.string.crash_hint), fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 SelectionContainer {
                     Text(
@@ -49,9 +51,9 @@ fun CrashDialog(log: String, onDismiss: () -> Unit) {
             TextButton(onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Rulvix+ crash log", log))
-                Toast.makeText(context, "Log tersalin", Toast.LENGTH_SHORT).show()
-            }) { Text("Salin") }
+                Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+            }) { Text(stringResource(R.string.crash_copy)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Tutup") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.crash_close)) } }
     )
 }

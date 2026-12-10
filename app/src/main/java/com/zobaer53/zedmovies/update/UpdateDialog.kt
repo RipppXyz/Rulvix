@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.update
 
+import com.zobaer53.zedmovies.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,15 +49,15 @@ fun UpdateDialog(viewModel: UpdateViewModel = hiltViewModel()) {
             UpdatePhase.Hidden -> Unit
 
             UpdatePhase.Offer -> UpdateCard(
-                title = "Update tersedia",
+                title = stringResource(R.string.upd_dlg_available_title),
                 badge = version,
                 onDismiss = viewModel::onLater,
-                primary = "Update" to viewModel::onUpdate,
-                secondary = "Nanti" to viewModel::onLater
+                primary = stringResource(R.string.upd_btn_update) to viewModel::onUpdate,
+                secondary = stringResource(R.string.upd_btn_later) to viewModel::onLater
             ) {
                 NotesList(info.notes)
                 Text(
-                    text = "Kalau pilih Nanti, diingetin lagi 5 jam lagi.",
+                    text = stringResource(R.string.upd_remind_note),
                     style = zedMoviesTheme.typography.regular.h6,
                     color = zedMoviesTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 12.dp)
@@ -63,9 +65,9 @@ fun UpdateDialog(viewModel: UpdateViewModel = hiltViewModel()) {
             }
 
             UpdatePhase.Downloading -> UpdateCard(
-                title = "Mengunduh $version",
+                title = stringResource(R.string.upd_downloading_title, version),
                 onDismiss = {},
-                secondary = "Batal" to viewModel::onCancelDownload
+                secondary = stringResource(R.string.upd_btn_cancel) to viewModel::onCancelDownload
             ) {
                 LinearProgressIndicator(
                     progress = { state.progress },
@@ -85,33 +87,30 @@ fun UpdateDialog(viewModel: UpdateViewModel = hiltViewModel()) {
             }
 
             UpdatePhase.NeedPermission -> UpdateCard(
-                title = "Izinkan dulu ya",
+                title = stringResource(R.string.upd_perm_title),
                 onDismiss = viewModel::onLater,
-                primary = "Update" to viewModel::onUpdate,
-                secondary = "Nanti" to viewModel::onLater
+                primary = stringResource(R.string.upd_btn_update) to viewModel::onUpdate,
+                secondary = stringResource(R.string.upd_btn_later) to viewModel::onLater
             ) {
-                BodyText(
-                    "Di layar pengaturan tadi, nyalain \"Izinkan dari sumber ini\" buat Rulvix+. " +
-                        "Habis itu balik ke sini dan tekan Update lagi."
-                )
+                BodyText(stringResource(R.string.upd_perm_body))
             }
 
             UpdatePhase.Failed -> UpdateCard(
-                title = "Gagal mengunduh",
+                title = stringResource(R.string.upd_failed_title),
                 onDismiss = viewModel::onLater,
-                primary = "Coba lagi" to viewModel::onUpdate,
-                secondary = "Nanti" to viewModel::onLater
+                primary = stringResource(R.string.retry) to viewModel::onUpdate,
+                secondary = stringResource(R.string.upd_btn_later) to viewModel::onLater
             ) {
-                BodyText("Cek internet lo terus coba lagi.")
+                BodyText(stringResource(R.string.upd_failed_body))
             }
 
             UpdatePhase.Ready -> UpdateCard(
-                title = "Siap dipasang",
+                title = stringResource(R.string.upd_ready_title),
                 onDismiss = viewModel::onLater,
-                primary = "Pasang" to viewModel::onUpdate,
-                secondary = "Tutup" to viewModel::onLater
+                primary = stringResource(R.string.upd_btn_install) to viewModel::onUpdate,
+                secondary = stringResource(R.string.upd_btn_close) to viewModel::onLater
             ) {
-                BodyText("Kalau layar install tadi ketutup, tekan Pasang.")
+                BodyText(stringResource(R.string.upd_ready_body))
             }
         }
     }
@@ -206,7 +205,7 @@ private fun UpdateCard(
 private fun NotesList(notes: String) {
     val lines = notes.lines().map { it.trim().trimStart('-', '*', ' ') }.filter { it.isNotEmpty() }
     Text(
-        text = "Yang baru",
+        text = stringResource(R.string.upd_whats_new),
         style = zedMoviesTheme.typography.semiBold.h4,
         color = zedMoviesTheme.colors.textPrimary
     )
@@ -218,7 +217,7 @@ private fun NotesList(notes: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (lines.isEmpty()) {
-            BodyText("Perbaikan dan peningkatan.")
+            BodyText(stringResource(R.string.upd_default_note))
         } else {
             lines.forEach { line ->
                 Row {

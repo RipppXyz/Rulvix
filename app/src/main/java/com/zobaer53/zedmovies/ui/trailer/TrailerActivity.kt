@@ -42,6 +42,10 @@ import com.zobaer53.zedmovies.R
  * embedded are handed to the YouTube app or the browser.
  */
 class TrailerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.zobaer53.zedmovies.ui.AppLanguage.wrap(newBase))
+    }
+
 
     private lateinit var root: FrameLayout
     private lateinit var playerView: YouTubePlayerView

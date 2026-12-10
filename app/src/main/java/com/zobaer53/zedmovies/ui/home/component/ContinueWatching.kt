@@ -94,7 +94,7 @@ private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onRemove: () ->
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (entry.isTv) "TV" else "Movie",
+                    text = if (entry.isTv) stringResource(R.string.label_tv) else stringResource(R.string.label_movie),
                     color = zedMoviesTheme.colors.accent,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,

@@ -142,3 +142,13 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Pengingat tayang: `notification/Reminders.kt` (SharedPreferences + AlarmManager.set inexact, receiver juga reschedule saat BOOT_COMPLETED). Tombol "Ingatkan saya" di `DetailsItem` untuk judul belum rilis; bunyi jam 09.00 di hari Play kebuka (rilis + `ReleaseUnlockDelayDays`). Izin POST_NOTIFICATIONS diminta di Android 13+.
 - Kualitas manual (no 4) dan Football penuh (API) ditunda.
 - BELUM dikompilasi dan BELUM dites di HP (cuma cek kurung seimbang + XML valid + cek nama fungsi yang dipanggil).
+
+## v34 (bahasa ID/EN, navbar melayang, detail ala Netflix)
+- Bahasa: `values/strings.xml` = English (default), `values-in/strings.xml` = Indonesia. Pilihan bahasa di Settings (`AppLanguage`: System/ID/EN, SharedPreferences) dan tiap Activity punya `attachBaseContext` -> `AppLanguage.wrap(base)`; ganti bahasa = `recreate()`. Tanpa appcompat. Locale qualifier menang atas `values-night`, jadi `values-in` aman.
+- Teks hardcode Indonesia dipindah ke resource: Settings, UpdateDialog, CrashDialog, PersonScreen (gender/departemen/tanggal ikut locale), BrowseGridCard, HomeBanner, ContinueWatching, dialog skip + loading di LivePlayerActivity/LiveWebActivity, notifikasi pengingat.
+- MASIH Indonesia saja (sengaja, teknis): alasan gagal `LiveHls`/`failDetail`, error `LiveRepository`, `VidioLive`, nama grup channel dari playlist, catatan RELEASE_NOTES (isi dialog update).
+- Navbar melayang: `ZedMoviesBottomBar` Surface transparan + `shadow` + margin 18/12dp; pil tetap `primaryVariant` 96% opak.
+- Detail: backdrop 600dp dengan gradien vertikal (0.25 -> 0.72 -> solid), poster 230x322dp, `RatingItem(big = true)` = tombol Play 54dp selebar layar (aksen merah, ikon 30dp), `TrailerItem` lebar. Chip rating bintang pindah ke atas tombol. Logika terkunci/belum rilis/shake tetap.
+- README sekarang 2 bahasa: `README.md` (ID) dan `README.en.md`.
+- BELUM dikompilasi dan BELUM dites di HP (cek kurung seimbang + XML valid saja). Anime tab dan sumber cadangan otomatis BELUM dikerjakan (nunggu jawaban user: domain cadangan, sumber anime, nasib Football).
+

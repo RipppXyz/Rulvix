@@ -39,6 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zobaer53.zedmovies.BuildConfig
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.zobaer53.zedmovies.ui.AppLanguage
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.component.redGlow
 import com.zobaer53.zedmovies.ui.designsystem.theme.ThemeSettings
@@ -123,7 +126,7 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
                 enabled = updateViewModel != null
             )
 
-            Section(title = "Tampilan") {
+            Section(title = stringResource(R.string.set_section_display)) {
                 SwitchRow(
                     label = stringResource(R.string.amoled_title),
                     hint = stringResource(R.string.amoled_desc),
@@ -132,30 +135,42 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
                 )
             }
 
-            Section(title = "Aplikasi") {
-                InfoRow("Versi", info.versionName)
-                InfoRow("Nomor build", info.versionCode.toString())
-                InfoRow("Paket", context.packageName)
+            Section(title = stringResource(R.string.language_title)) {
+                var lang by remember { mutableStateOf(AppLanguage.saved(context)) }
+                val choose = { tag: String ->
+                    if (tag != lang) {
+                        lang = tag
+                        AppLanguage.set(context, tag)
+                        with(AppLanguage) { context.findActivity() }?.recreate()
+                    }
+                }
+                ChoiceRow(stringResource(R.string.language_system), lang == AppLanguage.System) { choose(AppLanguage.System) }
+                ChoiceRow(stringResource(R.string.language_id), lang == AppLanguage.Indonesian) { choose(AppLanguage.Indonesian) }
+                ChoiceRow(stringResource(R.string.language_en), lang == AppLanguage.English) { choose(AppLanguage.English) }
             }
 
-            Section(title = "Perangkat") {
-                InfoRow("HP", info.device)
-                InfoRow("Sistem", info.android)
-                InfoRow("Arsitektur", info.abi)
+            Section(title = stringResource(R.string.set_section_app)) {
+                InfoRow(stringResource(R.string.set_version), info.versionName)
+                InfoRow(stringResource(R.string.set_build), info.versionCode.toString())
+                InfoRow(stringResource(R.string.set_package), context.packageName)
             }
 
-            Section(title = "Developer dan proyek") {
-                InfoRow("Developer", owner)
-                LinkRow("Repo GitHub", info.repo) { openLink(context, repoUrl) }
-                LinkRow("Semua rilis", "Download versi lama atau baru") { openLink(context, "$repoUrl/releases") }
-                InfoRow("Lisensi", "Apache 2.0, fork dari NoFlix")
+            Section(title = stringResource(R.string.set_section_device)) {
+                InfoRow(stringResource(R.string.set_phone), info.device)
+                InfoRow(stringResource(R.string.set_system), info.android)
+                InfoRow(stringResource(R.string.set_arch), info.abi)
             }
 
-            Section(title = "Catatan") {
+            Section(title = stringResource(R.string.set_section_dev)) {
+                InfoRow(stringResource(R.string.set_developer), owner)
+                LinkRow(stringResource(R.string.set_repo), info.repo) { openLink(context, repoUrl) }
+                LinkRow(stringResource(R.string.set_all_releases), stringResource(R.string.set_all_releases_hint)) { openLink(context, "$repoUrl/releases") }
+                InfoRow(stringResource(R.string.set_license), stringResource(R.string.set_license_value))
+            }
+
+            Section(title = stringResource(R.string.set_section_notes)) {
                 Text(
-                    text = "Data judul, poster, dan aktor dari TMDB. Aplikasi ini memakai API TMDB tapi " +
-                        "tidak didukung atau disertifikasi oleh TMDB. Video dan channel TV diputar dari " +
-                        "sumber pihak ketiga, jadi bisa berubah atau mati sewaktu-waktu.",
+                    text = stringResource(R.string.set_notes_body),
                     style = zedMoviesTheme.typography.regular.h5,
                     color = zedMoviesTheme.colors.textSecondary,
                     modifier = Modifier.padding(16.dp)
@@ -183,16 +198,16 @@ private fun UpdateCard(
             .padding(16.dp)
     ) {
         Text(
-            text = "Cek update",
+            text = stringResource(R.string.upd_check_title),
             style = zedMoviesTheme.typography.semiBold.h3,
             color = zedMoviesTheme.colors.textPrimary
         )
         val status = when (check) {
-            ManualCheck.Idle -> "Versi terpasang: ${info.versionName}. Cek apakah ada versi baru di GitHub."
-            ManualCheck.Checking -> "Lagi ngecek ke GitHub..."
-            ManualCheck.UpToDate -> "Mantap, lo udah pakai versi terbaru (${info.versionName})."
-            ManualCheck.Failed -> "Gagal ngecek. Cek internet lo, atau mungkin belum ada rilis."
-            is ManualCheck.Available -> "Ada versi baru: v${check.info.versionName}."
+            ManualCheck.Idle -> stringResource(R.string.upd_status_idle, info.versionName)
+            ManualCheck.Checking -> stringResource(R.string.upd_status_checking)
+            ManualCheck.UpToDate -> stringResource(R.string.upd_status_ok, info.versionName)
+            ManualCheck.Failed -> stringResource(R.string.upd_status_failed)
+            is ManualCheck.Available -> stringResource(R.string.upd_status_available, check.info.versionName)
         }
         Text(
             text = status,
@@ -209,7 +224,7 @@ private fun UpdateCard(
                 )
             } else {
                 PillButton(
-                    text = if (check is ManualCheck.Available) "Update sekarang" else "Cek update",
+                    text = if (check is ManualCheck.Available) stringResource(R.string.upd_now) else stringResource(R.string.upd_check_title),
                     onClick = {
                         if (check is ManualCheck.Available) onShowOffer(check.info) else onCheck()
                     },
@@ -272,6 +287,27 @@ private fun InfoRow(label: String, value: String) {
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f).padding(start = 16.dp)
         )
+    }
+}
+
+@Composable
+private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = zedMoviesTheme.typography.medium.h4,
+            color = if (selected) zedMoviesTheme.colors.accent else zedMoviesTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            Text(text = "\u2713", color = zedMoviesTheme.colors.accent, style = zedMoviesTheme.typography.semiBold.h4)
+        }
     }
 }
 

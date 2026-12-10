@@ -1,9 +1,5 @@
-Wishlist sekarang ikon love di samping lonceng, film dan serial digabung, serial ada label TV.
-Tab bawah: Wishlist diganti Football (channel olahraga gratis, jadwal dan skor menyusul).
-Pencarian gabungan film dan serial, serial ada label TV di poster.
-Baris baru "Lanjut nonton" di home.
-Live TV: love buat favorit, titik hijau/merah status channel, tampilan loading skeleton.
-Live TV bisa jadi jendela kecil (PiP) waktu kamu tekan Home.
-Mode AMOLED (hitam pekat) di Pengaturan.
-Tombol "Ingatkan saya" di judul yang belum rilis, ada notifikasi pas Play-nya kebuka.
-Onboarding 3 slide buat pengguna baru, animasi poster lebih halus.
+Sekarang ada 2 bahasa: Indonesia dan English (ikut HP, atau pilih di Pengaturan).
+Tab bawah sekarang melayang, tampilannya lebih modern.
+Halaman detail baru: tombol Play gede selebar layar, gradien backdrop ala Netflix.
+Tombol Trailer juga lebar dan gampang dipencet.
+Teks update, pengaturan, halaman aktor, dan dialog Live TV ikut 2 bahasa.

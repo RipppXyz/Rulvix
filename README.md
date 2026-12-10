@@ -7,6 +7,8 @@
   Rulvix+
 </h1>
 
+**Bahasa Indonesia** | [English](README.en.md)
+
 Aplikasi Android buat nonton film dan serial TV. Cari judul, lihat sinopsis dan pemerannya, simpan ke wishlist, lalu putar. Data judul dan poster dari TMDB.
 
 Rulvix+ (nama paket tetap `com.stream.rulvix`) adalah fork dari [NoFlix](https://github.com/zobaer53/NoFlix) karya zobaer53 (Apache License 2.0), dengan banyak perubahan. Daftar lengkapnya ada di bagian [Beda dari NoFlix](#beda-dari-noflix).
@@ -33,7 +35,11 @@ Rulvix+ (nama paket tetap `com.stream.rulvix`) adalah fork dari [NoFlix](https:/
 - Banner beranda: 5 judul yang paling ramai ditonton hari ini, bisa digeser.
 - Halaman Movies dan TV Show dengan filter genre, kartu 2 kolom, dan label umur (SU, 13+, 16+, 17+, 18+).
 - Halaman aktor: biodata, film dan serial yang pernah dimainkan, dikelompokkan per tahun.
-- Wishlist, lewat tab bawah atau menu titik tiga di kartu.
+- Wishlist (film dan serial digabung, serial berlabel TV): ikon love di samping lonceng, atau menu titik tiga di kartu.
+- Pencarian gabungan film dan serial.
+- Lanjut nonton di beranda, favorit channel Live TV, status channel (hijau/merah), dan Live TV bisa jadi jendela kecil (PiP).
+- Dua bahasa: Indonesia dan Inggris (ikut bahasa HP, atau pilih sendiri di Pengaturan).
+- Tab bawah melayang, halaman detail dengan tombol Play besar, mode AMOLED, onboarding, dan pengingat tayang.
 - Channel TV langsung di halaman TV Show, dari playlist publik plus situs web cadangan (ad blocker), pindah sumber otomatis kalau ada yang mati, bisa dicari dan difilter kategori.
 - Settings: info versi dan perangkat, link repo, dan tombol cek update manual.
 - Serial TV langsung ke daftar episode, dan lanjut dari menit terakhir kalau pemutar sempat crash.
@@ -83,6 +89,7 @@ Catatan buat yang kerja di kode ada di [DEV_NOTES.md](DEV_NOTES.md).
 - Serial TV langsung ke daftar episode.
 - Perbaikan pemutar: spinner buffering, lanjut setelah crash, mode hemat RAM.
 - Update otomatis lewat GitHub Releases.
+- Dua bahasa (ID/EN), tab bawah melayang, dan halaman detail ala layanan streaming besar.
 - Workflow build dan rilis GitHub Actions.
 
 ## Credit

@@ -50,6 +50,10 @@ import okhttp3.OkHttpClient
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class LivePlayerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.zobaer53.zedmovies.ui.AppLanguage.wrap(newBase))
+    }
+
     private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
     private lateinit var errorView: TextView
@@ -57,7 +61,7 @@ class LivePlayerActivity : ComponentActivity() {
     private lateinit var loadingText: TextView
 
     /** Keterangan di layar tunggu: lagi ngecek / lagi muter sumber berapa. */
-    private var loadingNote = "Nyambungin siaran..."
+    private var loadingNote = ""
     private val handler = Handler(Looper.getMainLooper())
 
     private var channelName = ""
@@ -154,7 +158,7 @@ class LivePlayerActivity : ComponentActivity() {
             setBackgroundColor(Color.BLACK)
             addView(ProgressBar(this@LivePlayerActivity).apply { isIndeterminate = true }, LinearLayout.LayoutParams(96, 96))
             addView(TextView(this@LivePlayerActivity).apply {
-                text = loadingNote
+                text = loadingNote.ifEmpty { getString(R.string.live_connecting) }
                 setTextColor(Color.WHITE)
                 textSize = 12f
                 gravity = Gravity.CENTER
@@ -364,7 +368,7 @@ class LivePlayerActivity : ComponentActivity() {
             dead.add(idx)
             failReasons[idx] = result.why!!
         }
-        loadingNote = "Ngecek sumber... ${results.count { it != null }}/${results.size} selesai"
+        loadingNote = getString(R.string.live_checking_sources, results.count { it != null }, results.size)
         refreshLoadingText()
         decide(id, candidates, results, force = false)
     }
@@ -436,12 +440,12 @@ class LivePlayerActivity : ComponentActivity() {
     private fun refreshLoadingText() {
         val failed = if (failReasons.isEmpty()) "" else
             "\n\n" + failDetail(sources, failReasons.entries.toList().takeLast(8).associate { it.key to it.value })
-        loadingText.text = loadingNote + failed
+        loadingText.text = loadingNote.ifEmpty { getString(R.string.live_connecting) } + failed
     }
 
     private fun startSource(index: Int) {
         sourceIndex = index
-        loadingNote = "Muter sumber ${index + 1}/${sources.size}..."
+        loadingNote = getString(R.string.live_playing_source, index + 1, sources.size)
         refreshLoadingText()
         updateBadge()
         val source = sources[index]
@@ -472,14 +476,13 @@ class LivePlayerActivity : ComponentActivity() {
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
 
         val title = TextView(this).apply {
-            text = "Pindah ke sumber lain?"
+            text = getString(R.string.live_skip_title)
             setTextColor(Color.WHITE)
             textSize = 18f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
         val message = TextView(this).apply {
-            text = "Tekan ini cuma kalau layarnya item atau malah muter channel lain.\n\n" +
-                "Kalau tontonannya udah lancar, tekan BATAL aja."
+            text = getString(R.string.live_skip_msg_player)
             setTextColor(Color.parseColor("#DDDDDD"))
             textSize = 14f
             setPadding(0, dp(10), 0, dp(6))
@@ -488,15 +491,15 @@ class LivePlayerActivity : ComponentActivity() {
             val host = sources.getOrNull(sourceIndex)?.url?.let { Regex("""^https?://([^/?#]+)""").find(it)?.groupValues?.get(1) }
             // Sumber lain yang gagal dites (alasannya): buat diagnosa, screenshot dialog ini.
             val failed = if (failReasons.isEmpty()) "" else
-                "\n\nSumber lain yang gagal:\n" + failDetail(sources, failReasons.filterKeys { it != sourceIndex }.entries.take(8).associate { it.key to it.value })
-            text = "Kalau lanjut, sumber ini gak bakal dipakai lagi buat $channelName." +
-                (if (host != null) "\nAlamat: $host (sumber ${sourceIndex + 1}/${sources.size})" else "") + failed
+                "\n\n" + getString(R.string.live_skip_failed_header) + "\n" + failDetail(sources, failReasons.filterKeys { it != sourceIndex }.entries.take(8).associate { it.key to it.value })
+            text = getString(R.string.live_skip_note, channelName) +
+                (if (host != null) "\n" + getString(R.string.live_skip_addr, host, sourceIndex + 1, sources.size) else "") + failed
             setTextColor(Color.parseColor("#999999"))
             textSize = 11f
             setPadding(0, 0, 0, dp(14))
         }
         val cancel = TextView(this).apply {
-            text = "BATAL"
+            text = getString(R.string.live_skip_cancel)
             setTextColor(Color.WHITE)
             textSize = 16f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -508,7 +511,7 @@ class LivePlayerActivity : ComponentActivity() {
             setOnClickListener { dialog.dismiss() }
         }
         val confirm = TextView(this).apply {
-            text = "Ya, skip"
+            text = getString(R.string.live_skip_confirm)
             setTextColor(Color.parseColor("#BBBBBB"))
             textSize = 13f
             gravity = Gravity.CENTER
@@ -555,7 +558,7 @@ class LivePlayerActivity : ComponentActivity() {
         if (isFinishing) return
         val next = sources.indices.firstOrNull { it != sourceIndex && it !in dead }
         if (next == null) {
-            Toast.makeText(this, "Gak ada sumber lain buat channel ini.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.live_no_other_source), Toast.LENGTH_SHORT).show()
             return
         }
         val bad = rememberUrl ?: sources.getOrNull(sourceIndex)?.url
@@ -603,7 +606,7 @@ class LivePlayerActivity : ComponentActivity() {
         // Lanjut ke sumber hidup mana pun yang belum dicoba (bukan cuma yang di belakang nomor ini).
         val next = sources.indices.firstOrNull { it !in dead }
         if (next != null) {
-            Toast.makeText(this, "Sumber ini lagi mati, nyoba sumber lain...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.live_source_dead), Toast.LENGTH_SHORT).show()
             playFrom(next)
         } else {
             showError()
