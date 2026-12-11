@@ -193,6 +193,7 @@ class WebViewActivity : ComponentActivity()  {
         newConfig: Configuration
     ) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        com.zobaer53.zedmovies.notification.MiniPlayerNotif.update(this, isInPictureInPictureMode, intent.getStringExtra("movieName").orEmpty())
         isMiniPlayer = isInPictureInPictureMode
     }
 
@@ -205,6 +206,7 @@ class WebViewActivity : ComponentActivity()  {
     }
 
     override fun onDestroy() {
+        com.zobaer53.zedmovies.notification.MiniPlayerNotif.update(this, false, "")
         if (current?.get() === this) current = null
         super.onDestroy()
     }

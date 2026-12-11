@@ -36,6 +36,9 @@ class zedMoviesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && savedInstanceState == null &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
 
         // No scrim behind 3-button navigation (API < 35): the app's background shows through,
         // as before edge-to-edge. Icon colors are set by SystemBarsAppearance.

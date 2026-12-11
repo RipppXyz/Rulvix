@@ -1,5 +1,5 @@
-Navbar mode biasa: kapsul merah tab aktif sekarang penuh, nggak kepotong setengah lagi.
-Liquid glass dibikin lebih bening: blur dikurangin, bayangan buram dibuang, isi di belakang kelihatan.
-Tepi kaca sekarang membelokkan isi kayak kaca tebal iPhone, plus garis pantulan terang di pinggir.
-Lensa tab bawah ikut diperbaiki (sebelumnya ukurannya salah jadi efeknya geser).
-Android di bawah 13 tetap pakai tampilan cadangan.
+Football: jadwal, skor live, hasil, dan klasemen 8 kompetisi.
+Notifikasi muncul saat mini player aktif.
+Izin notifikasi diminta di awal.
+Buka aplikasi nggak lagi menghentikan musik.
+Liquid glass tetap mati secara default (nyalakan di Settings).

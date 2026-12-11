@@ -260,6 +260,7 @@ class LivePlayerActivity : ComponentActivity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        com.zobaer53.zedmovies.notification.MiniPlayerNotif.update(this, isInPictureInPictureMode, channelName)
         val v = if (isInPictureInPictureMode) View.GONE else View.VISIBLE
         pipHidden.forEach { it.visibility = v }
         if (isInPictureInPictureMode) liveBadge.visibility = View.GONE
@@ -278,6 +279,7 @@ class LivePlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        com.zobaer53.zedmovies.notification.MiniPlayerNotif.update(this, false, "")
         probeId++
         handler.removeCallbacksAndMessages(null)
         playerView.player = null

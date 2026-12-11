@@ -1,6 +1,8 @@
 
 package com.zobaer53.zedmovies.ui
 
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -61,10 +63,13 @@ fun zedMoviesApp(appState: zedMoviesAppState = rememberzedMoviesAppState()) {
             LocalSnackbarHostState provides appState.snackbarHostState
         ) {
             var barHeightPx by remember { mutableIntStateOf(0) }
-            var contentOrigin by remember { mutableStateOf(Offset.Zero) }
             val density = LocalDensity.current
             val barPadding = if (appState.shouldShowBottomBar) with(density) { barHeightPx.toDp() } else 0.dp
-            val glassLayer = rememberGraphicsLayer()
+            val pageColor = zedMoviesTheme.colors.primary
+            val glassLayer = rememberLayerBackdrop {
+                drawRect(pageColor)
+                drawContent()
+            }
             // Kaca (rekam konten + blur + shader) cuma jalan selama layar ini benar-benar tampil. Pemutar film/
             // Live adalah Activity terpisah, jadi layar ini berhenti (STOPPED) dan rekamannya mati otomatis
             // (hemat baterai). Begitu balik (termasuk dari mini player/PiP), RESUMED lagi dan kaca nyala lagi.
@@ -104,16 +109,9 @@ fun zedMoviesApp(appState: zedMoviesAppState = rememberzedMoviesAppState()) {
                         ZedMoviesNavHost(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .onGloballyPositioned { contentOrigin = it.positionInRoot() }
                                 .then(
                                     if (glass) {
-                                        // Rekam konten ke layer supaya tab bawah bisa meminjamnya buat kaca.
-                                        Modifier.drawWithContent {
-                                            glassLayer.record(this, layoutDirection, size.toIntSize()) {
-                                                this@drawWithContent.drawContent()
-                                            }
-                                            drawLayer(glassLayer)
-                                        }
+                                        Modifier.layerBackdrop(glassLayer)
                                     } else {
                                         Modifier
                                     }
@@ -138,7 +136,6 @@ fun zedMoviesApp(appState: zedMoviesAppState = rememberzedMoviesAppState()) {
                             currentDestination = appState.currentTopLevelDestination,
                             onNavigateToDestination = appState::navigate,
                             backdrop = if (glass) glassLayer else null,
-                            contentOrigin = contentOrigin,
                             onHeightChanged = { barHeightPx = it }
                         )
                     }

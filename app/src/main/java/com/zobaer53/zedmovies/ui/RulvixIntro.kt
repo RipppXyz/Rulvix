@@ -80,9 +80,13 @@ fun RulvixIntro(onFinished: () -> Unit) {
                 modifier = Modifier.aspectRatio(9f / 16f),
                 factory = { ctx ->
                     VideoView(ctx).apply {
+                        // Jangan rebut audio focus: musik user tetap jalan.
+                        setAudioFocusRequest(android.media.AudioManager.AUDIOFOCUS_NONE)
+                        val musicOn = (ctx.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive
                         setVideoURI(Uri.parse("android.resource://${ctx.packageName}/${R.raw.rulvix_intro}"))
                         setOnPreparedListener { mp ->
                             mp.isLooping = false
+                            if (musicOn) mp.setVolume(0f, 0f)
                             start()
                         }
                         setOnInfoListener { _, what, _ ->
