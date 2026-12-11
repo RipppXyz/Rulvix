@@ -159,3 +159,5 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - `ThemeSettings.liquidGlass` (default false, switch di Settings). Di mode glass `primaryVariant` jadi tint putih/hitam transparan (kartu, chip, kolom cari), `Modifier.liquidGlass(shape)` nambah isian + garis tepi di chip genre dan kartu Settings. Belum di semua komponen (header, dialog, tombol detail, baris channel masih tint saja). Bukan refraksi sungguhan seperti iOS (itu butuh shader AGSL, Android 13+, belum dibuat).
 - BELUM dikompilasi/dites di HP. API graphics layer (`GraphicsLayer.record`, `drawLayer`, `renderEffect`) dipakai dari ingatan dokumentasi Compose BOM 2026.09: kalau build gagal, kemungkinan besar di `ZedMoviesBottomBar.kt` / `ZedMoviesApp.kt`.
 
+
+- v37: perbaikan build v36 (import Composable dobel di ZedMoviesApp.kt). Sisanya sama dengan v36.

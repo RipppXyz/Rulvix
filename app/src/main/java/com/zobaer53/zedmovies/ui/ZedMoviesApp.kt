@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.toIntSize
 import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import com.zobaer53.zedmovies.ui.designsystem.theme.ThemeSettings
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
