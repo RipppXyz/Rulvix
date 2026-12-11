@@ -174,3 +174,8 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Hemat baterai: `ZedMoviesApp` -> `glass = liquidGlass && lifecycle RESUMED`. Pemutar film (WebViewActivity), Live (LivePlayerActivity) dan trailer = Activity terpisah, jadi layar utama STOPPED dan rekaman/blur/shader berhenti. Balik dari mini player/PiP/pemutar = RESUMED lagi, kaca nyala dari awal.
 - BELUM dikompilasi/dites; shader AGSL salah ketik baru ketahuan di perangkat (crash saat `RuntimeShader(...)`). Kalau crash di Android 13+: cek AGSL di `GlassFx.Agsl`.
 
+
+## v40 (perbaikan navbar + kaca)
+- Akar bug "kapsul merah setengah" + lensa kaca geser: Box lensa pakai `size(w, 94dp)` padahal induknya cuma 66dp, jadi ukurannya dipotong induk. Sekarang dibungkus `wrapContentSize(TopStart, unbounded = true)`.
+- Pil kaca: bayangan `shadow` dimatiin di mode kaca (tembus ke isi kaca bikin gelap), blur 26 -> 3 (Android 13+) / 8 (cadangan).
+- Shader `GlassFx.kt` ditulis ulang: bezel refraksi berbasis jarak ke tepi (bisa melipat), dispersi warna, garis pantulan + pita lembut di tepi, tint tipis. Belum pernah dijalankan; kalau crash cek AGSL / `ZedMoviesBottomBar.kt`.

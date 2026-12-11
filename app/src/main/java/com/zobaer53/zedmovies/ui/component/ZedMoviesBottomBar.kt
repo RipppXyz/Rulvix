@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -171,16 +172,16 @@ fun zedMoviesBottomBar(
                 w = barWidth.toFloat(), h = barHeightPx,
                 cx = barWidth / 2f, cy = barHeightPx / 2f,
                 hx = barWidth / 2f, hy = barHeightPx / 2f,
-                magnify = 1f, rimBend = 0.35f, aberration = 0.012f, spec = 0.7f, blur = 26f
-            ) ?: BlurEffect(26f, 26f, TileMode.Clamp)
+                magnify = 1f, rimBend = 1.0f, aberration = 0.02f, spec = 1f, blur = 3f
+            ) ?: BlurEffect(8f, 8f, TileMode.Clamp)
         }
         if (lensLayer != null && itemW > 0f) {
             lensLayer.renderEffect = fx.effect(
                 w = itemW + 2 * lensPadPx, h = lensHeightPx + 2 * lensPadPx,
                 cx = (itemW + 2 * lensPadPx) / 2f, cy = (lensHeightPx + 2 * lensPadPx) / 2f,
                 hx = itemW / 2f, hy = lensHeightPx / 2f,
-                magnify = 0.93f - 0.2f * press, rimBend = 0.55f + 0.55f * press,
-                aberration = 0.015f + 0.025f * press, spec = 1f
+                magnify = 0.95f - 0.12f * press, rimBend = 1.1f + 0.5f * press,
+                aberration = 0.02f + 0.02f * press, spec = 1.2f
             )
         }
     }
@@ -233,7 +234,7 @@ fun zedMoviesBottomBar(
                 modifier = Modifier
                     .matchParentSize()
                     .shadow(
-                        elevation = if (glass) 6.dp else 14.dp,
+                        elevation = if (glass) 0.dp else 14.dp,
                         shape = shape,
                         ambientColor = Color.Black.copy(alpha = if (glass) 0.22f else 0.35f),
                         spotColor = Color.Black.copy(alpha = if (glass) 0.22f else 0.35f)
@@ -245,7 +246,7 @@ fun zedMoviesBottomBar(
                                 val o = pillPos - contentOrigin
                                 blurLayer.record(this, layoutDirection, size.toIntSize()) { translate(-o.x, -o.y) { drawLayer(backdrop) } }
                                 drawLayer(blurLayer)
-                                drawRect(Color.White.copy(alpha = 0.03f))
+                                drawRect(Color.White.copy(alpha = 0.04f))
                             }
                         } else {
                             Modifier.background(solidColor)
@@ -272,6 +273,9 @@ fun zedMoviesBottomBar(
                 val refract = glass && fx.supported && lensLayer != null && backdrop != null
                 Box(
                     modifier = Modifier
+                        // Kapsul lensa lebih tinggi dari bar (ada ruang pinggir buat shader); tanpa ini
+                        // ukurannya dipotong induk (66dp) dan kapsul jadi setengah.
+                        .wrapContentSize(Alignment.TopStart, unbounded = true)
                         .offset {
                             IntOffset(
                                 (lensX - itemW / 2f - lensPadPx).roundToInt(),

@@ -1,5 +1,5 @@
-Liquid glass sekarang kaca cair beneran: tepinya membelokkan isi di belakangnya kayak gelembung (Android 13 ke atas).
-Lensa tab bawah membesar waktu ditekan dan digeser, isinya ikut melengkung, ada pantulan tipis di tepi.
-Di bawah Android 13 pakai tampilan cadangan (blur + pembesaran).
-Kaca otomatis mati waktu pemutar dibuka (hemat baterai) dan nyala lagi pas balik, termasuk dari mini player.
-Tetap ada getar pas tab ditekan. Nyalain di Pengaturan, default mati.
+Navbar mode biasa: kapsul merah tab aktif sekarang penuh, nggak kepotong setengah lagi.
+Liquid glass dibikin lebih bening: blur dikurangin, bayangan buram dibuang, isi di belakang kelihatan.
+Tepi kaca sekarang membelokkan isi kayak kaca tebal iPhone, plus garis pantulan terang di pinggir.
+Lensa tab bawah ikut diperbaiki (sebelumnya ukurannya salah jadi efeknya geser).
+Android di bawah 13 tetap pakai tampilan cadangan.
