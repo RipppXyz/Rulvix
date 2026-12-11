@@ -225,6 +225,7 @@ private fun SearchPill(onClick: () -> Unit) {
             .height(54.dp)
             .clip(shape)
             .background(zedMoviesTheme.colors.primaryVariant)
+            .liquidGlass(shape)
             .border(BorderStroke(1.dp, zedMoviesTheme.colors.textSecondary.copy(alpha = 0.18f)), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),

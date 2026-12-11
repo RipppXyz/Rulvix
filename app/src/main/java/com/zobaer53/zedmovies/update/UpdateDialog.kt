@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.update
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import com.zobaer53.zedmovies.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -133,6 +134,7 @@ private fun UpdateCard(
                 .fillMaxWidth()
                 .clip(shape)
                 .background(zedMoviesTheme.colors.primaryVariant)
+                .liquidGlass(shape)
                 .padding(22.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

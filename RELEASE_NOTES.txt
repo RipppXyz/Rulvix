@@ -1,6 +1,5 @@
-Tab bawah sekarang melayang ala Telegram, ikon dan tulisannya lega.
-Mode baru "Liquid glass" di Pengaturan (default mati): kaca bening, tab bawah bisa ditekan dan digeser kayak lensa iPhone.
-Football: sumber channel olahraga ditambah banyak dari seluruh dunia.
-Channel olahraga yang mati disembunyiin otomatis.
-Konten sekarang lewat di belakang tab bawah (bukan kepotong di atasnya).
-Bahasa Indonesia dan English (ikut HP, atau pilih di Pengaturan).
+Liquid glass sekarang kaca cair beneran: tepinya membelokkan isi di belakangnya kayak gelembung (Android 13 ke atas).
+Lensa tab bawah membesar waktu ditekan dan digeser, isinya ikut melengkung, ada pantulan tipis di tepi.
+Di bawah Android 13 pakai tampilan cadangan (blur + pembesaran).
+Kaca otomatis mati waktu pemutar dibuka (hemat baterai) dan nyala lagi pas balik, termasuk dari mini player.
+Tetap ada getar pas tab ditekan. Nyalain di Pengaturan, default mati.

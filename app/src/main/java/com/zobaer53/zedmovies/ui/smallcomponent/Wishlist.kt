@@ -1,6 +1,7 @@
 
 package com.zobaer53.zedmovies.ui.smallcomponent
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -23,7 +24,8 @@ fun zedMoviesWishlistButton(
             .background(
                 color = zedMoviesTheme.colors.primaryVariant,
                 shape = zedMoviesTheme.shapes.smallMedium
-            ),
+            )
+            .liquidGlass(zedMoviesTheme.shapes.smallMedium),
         iconResourceId = R.drawable.ic_wishlist,
         contentDescription = stringResource(id = R.string.wishlist),
         onClick = onClick,

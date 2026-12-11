@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.live
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -207,6 +208,7 @@ private fun ChannelCard(channel: LiveChannel, onClick: () -> Unit) {
                 .height(76.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(zedMoviesTheme.colors.primaryVariant)
+                .liquidGlass(RoundedCornerShape(14.dp))
         ) {
             if (channel.logo != null) {
                 ZedMoviesNetworkImage(
@@ -261,6 +263,7 @@ private fun SearchBox(query: String, onQueryChange: (String) -> Unit, modifier: 
                     .fillMaxWidth()
                     .clip(shape)
                     .background(zedMoviesTheme.colors.primaryVariant)
+                    .liquidGlass(shape)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 if (query.isEmpty()) {
@@ -332,6 +335,7 @@ private fun ChannelRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(zedMoviesTheme.colors.primaryVariant)
+            .liquidGlass(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {

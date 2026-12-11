@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.home.component
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +72,7 @@ private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onRemove: () ->
             .pressScale(onOpen)
             .clip(shape)
             .background(zedMoviesTheme.colors.primaryVariant)
+            .liquidGlass(shape)
     ) {
         ZedMoviesNetworkImage(
             modifier = Modifier.fillMaxSize(),

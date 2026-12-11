@@ -1,6 +1,9 @@
 
 package com.zobaer53.zedmovies.ui
 
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -62,7 +65,11 @@ fun zedMoviesApp(appState: zedMoviesAppState = rememberzedMoviesAppState()) {
             val density = LocalDensity.current
             val barPadding = if (appState.shouldShowBottomBar) with(density) { barHeightPx.toDp() } else 0.dp
             val glassLayer = rememberGraphicsLayer()
-            val glass = ThemeSettings.liquidGlass
+            // Kaca (rekam konten + blur + shader) cuma jalan selama layar ini benar-benar tampil. Pemutar film/
+            // Live adalah Activity terpisah, jadi layar ini berhenti (STOPPED) dan rekamannya mati otomatis
+            // (hemat baterai). Begitu balik (termasuk dari mini player/PiP), RESUMED lagi dan kaca nyala lagi.
+            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+            val glass = ThemeSettings.liquidGlass && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
             Scaffold(
                 snackbarHost = {
                     zedMoviesSnackbarHost(

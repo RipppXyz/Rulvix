@@ -45,7 +45,7 @@ private fun ProvidezedMoviesThemeDependencies(
             // Liquid glass: permukaan (kartu, chip, kolom cari) jadi tint bening, bukan warna solid.
             if (ThemeSettings.liquidGlass) {
                 base.copy(
-                    primaryVariant = if (darkTheme) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+                    primaryVariant = if (darkTheme) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
                 )
             } else {
                 base

@@ -161,3 +161,16 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 
 
 - v37: perbaikan build v36 (import Composable dobel di ZedMoviesApp.kt). Sisanya sama dengan v36.
+
+## v38 (liquid glass dirapihin)
+- Keluhan user v37: glow/"AI slop", belum semua jadi kaca, lensa kurang gede, minta getar. Perbaikan: isian kaca datar (putih 3,5-7%), TANPA gradient fill; garis tepi 0,8dp alpha 0,32 -> 0,06 -> 0,18 (`GlassBorderBrush`); bayangan bar dikecilin; `primaryVariant` mode glass 6%.
+- Lensa: skala tekan 1,6x/1,5x (keluar dari tinggi bar), isi di bawahnya dibesarkan lagi (`withTransform` scale pivot tengah), ikon dekat lensa membesar sampai 1,32x.
+- Haptic (mode glass saja): `LongPress` saat tekan, `TextHandleMove` tiap lewat batas tab selama geser.
+- `Modifier.liquidGlass` ditambah ke: kolom cari header, baris channel + logo + kartu Live, notifikasi, Lanjut nonton, dialog update, tombol back/wishlist. Blur backdrop asli HANYA di tab bawah: permukaan di dalam konten tidak bisa merekam layer yang sedang merekam dirinya sendiri (rekursi), jadi cuma tint + garis tepi.
+
+## v39 (liquid glass refraksi asli)
+- `ui/component/GlassFx.kt`: shader AGSL (`RuntimeShader`, API 33) untuk kapsul: zoom di tengah (`magnify`<1), kompresi di tepi (`rimBend`, mirip lensa cembung/gelembung), dispersi warna tipis (`aberration`), garis pantulan tipis kiri-atas/kanan-bawah (`spec`), tanpa glow. `GlassFx.effect(...)` return null di API < 33 -> `ZedMoviesBottomBar` pakai cadangan (kapsul + pembesaran biasa seperti v38).
+- Pil bar: layer blur + shader (chain blur lalu refraksi tipis). Lensa: layer sendiri (ukuran kapsul + `LensPad` 20dp supaya ada isi di luar tepi buat disampel), tekanan (`press`) mengatur kuat zoom/bengkok/dispersi. Uniform di-set ulang tiap recomposition lewat `SideEffect`.
+- Hemat baterai: `ZedMoviesApp` -> `glass = liquidGlass && lifecycle RESUMED`. Pemutar film (WebViewActivity), Live (LivePlayerActivity) dan trailer = Activity terpisah, jadi layar utama STOPPED dan rekaman/blur/shader berhenti. Balik dari mini player/PiP/pemutar = RESUMED lagi, kaca nyala dari awal.
+- BELUM dikompilasi/dites; shader AGSL salah ketik baru ketahuan di perangkat (crash saat `RuntimeShader(...)`). Kalau crash di Android 13+: cek AGSL di `GlassFx.Agsl`.
+

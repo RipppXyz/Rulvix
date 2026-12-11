@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.notifications
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -125,6 +126,7 @@ private fun NotificationRow(
             .pressScale(onClick)
             .clip(RoundedCornerShape(18.dp))
             .background(zedMoviesTheme.colors.primaryVariant)
+            .liquidGlass(RoundedCornerShape(18.dp))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

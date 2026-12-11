@@ -1,5 +1,8 @@
 package com.zobaer53.zedmovies.ui.component
 
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -72,6 +75,7 @@ import kotlin.math.roundToInt
 private val BarHeight = 66.dp
 private val BarPad = 6.dp
 private val LensHeight = 54.dp
+private val LensPad = 20.dp
 
 /** Nama tab yang pendek supaya nggak mepet di 5 tab (nama panjang tetap dipakai di tempat lain). */
 private fun navLabel(d: TopLevelDestination): Int = when (d) {
@@ -110,6 +114,7 @@ fun zedMoviesBottomBar(
     val n = destinations.size
     val padPx = with(density) { BarPad.toPx() }
 
+    val haptic = LocalHapticFeedback.current
     var barWidth by remember { mutableIntStateOf(0) }
     var pillPos by remember { mutableStateOf(Offset.Zero) }
     var pressed by remember { mutableStateOf(false) }
@@ -130,12 +135,12 @@ fun zedMoviesBottomBar(
         label = "lensX"
     )
     val lensScaleX by animateFloatAsState(
-        targetValue = if (pressed) (if (glass) 1.28f else 1.06f) else 1f,
+        targetValue = if (pressed) (if (glass) 1.5f else 1.06f) else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
         label = "lensScaleX"
     )
     val lensScaleY by animateFloatAsState(
-        targetValue = if (pressed) (if (glass) 1.22f else 1.04f) else 1f,
+        targetValue = if (pressed) (if (glass) 1.4f else 1.04f) else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
         label = "lensScaleY"
     )
@@ -151,8 +156,34 @@ fun zedMoviesBottomBar(
     } else {
         lerp(zedMoviesTheme.colors.primaryVariant, Color.Black, 0.04f)
     }
+    val fx = remember { GlassFx() }
     val blurLayer = backdrop?.let { androidx.compose.ui.graphics.rememberGraphicsLayer() }
-    SideEffect { blurLayer?.renderEffect = BlurEffect(26f, 26f, TileMode.Clamp) }
+    val lensLayer = backdrop?.let { androidx.compose.ui.graphics.rememberGraphicsLayer() }
+    val barHeightPx = with(density) { BarHeight.toPx() }
+    val lensHeightPx = with(density) { LensHeight.toPx() }
+    val lensPadPx = with(density) { LensPad.toPx() }
+    // 0 = diam, 1 = ditekan penuh: ngatur seberapa kuat kaca membelokkan isi di belakangnya.
+    val press = ((lensScaleX - 1f) / 0.4f).coerceIn(0f, 1f)
+    SideEffect {
+        if (blurLayer != null && barWidth > 0) {
+            // Pil: blur + pembengkokan tipis di tepi (Android 13+); di bawahnya blur biasa.
+            blurLayer.renderEffect = fx.effect(
+                w = barWidth.toFloat(), h = barHeightPx,
+                cx = barWidth / 2f, cy = barHeightPx / 2f,
+                hx = barWidth / 2f, hy = barHeightPx / 2f,
+                magnify = 1f, rimBend = 0.35f, aberration = 0.012f, spec = 0.7f, blur = 26f
+            ) ?: BlurEffect(26f, 26f, TileMode.Clamp)
+        }
+        if (lensLayer != null && itemW > 0f) {
+            lensLayer.renderEffect = fx.effect(
+                w = itemW + 2 * lensPadPx, h = lensHeightPx + 2 * lensPadPx,
+                cx = (itemW + 2 * lensPadPx) / 2f, cy = (lensHeightPx + 2 * lensPadPx) / 2f,
+                hx = itemW / 2f, hy = lensHeightPx / 2f,
+                magnify = 0.93f - 0.2f * press, rimBend = 0.55f + 0.55f * press,
+                aberration = 0.015f + 0.025f * press, spec = 1f
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -166,17 +197,27 @@ fun zedMoviesBottomBar(
                 .height(BarHeight)
                 .onSizeChanged { barWidth = it.width }
                 .onGloballyPositioned { pillPos = it.positionInRoot() }
-                .pointerInput(n, barWidth) {
+                .pointerInput(n, barWidth, glass) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         pressed = true
                         fingerX = down.position.x
                         var last = down.position.x
+                        // Getar singkat begitu tombol ditekan (mode kaca), dan "tik" tiap lewat batas tab.
+                        if (glass) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        var lastIndex = if (itemW > 0f) ((last - padPx) / itemW).toInt().coerceIn(0, n - 1) else -1
                         do {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull() ?: break
                             last = change.position.x
                             fingerX = last
+                            if (glass && itemW > 0f) {
+                                val idx = ((last - padPx) / itemW).toInt().coerceIn(0, n - 1)
+                                if (idx != lastIndex) {
+                                    lastIndex = idx
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
                             change.consume()
                         } while (change.pressed)
                         pressed = false
@@ -192,10 +233,10 @@ fun zedMoviesBottomBar(
                 modifier = Modifier
                     .matchParentSize()
                     .shadow(
-                        elevation = if (glass) 8.dp else 14.dp,
+                        elevation = if (glass) 6.dp else 14.dp,
                         shape = shape,
-                        ambientColor = Color.Black.copy(alpha = 0.35f),
-                        spotColor = Color.Black.copy(alpha = 0.35f)
+                        ambientColor = Color.Black.copy(alpha = if (glass) 0.22f else 0.35f),
+                        spotColor = Color.Black.copy(alpha = if (glass) 0.22f else 0.35f)
                     )
                     .clip(shape)
                     .then(
@@ -204,7 +245,7 @@ fun zedMoviesBottomBar(
                                 val o = pillPos - contentOrigin
                                 blurLayer.record(this, layoutDirection, size.toIntSize()) { translate(-o.x, -o.y) { drawLayer(backdrop) } }
                                 drawLayer(blurLayer)
-                                drawRect(Color.White.copy(alpha = 0.10f))
+                                drawRect(Color.White.copy(alpha = 0.03f))
                             }
                         } else {
                             Modifier.background(solidColor)
@@ -225,43 +266,55 @@ fun zedMoviesBottomBar(
             )
             // Kapsul pilihan / lensa.
             if (itemW > 0f) {
-                val lensW = with(density) { itemW.toDp() }
+                val boxW = with(density) { (itemW + 2 * lensPadPx).toDp() }
+                val boxH = LensHeight + LensPad * 2
                 val lensShape = RoundedCornerShape(percent = 50)
+                val refract = glass && fx.supported && lensLayer != null && backdrop != null
                 Box(
                     modifier = Modifier
                         .offset {
                             IntOffset(
-                                (lensX - itemW / 2f).roundToInt(),
-                                ((with(density) { BarHeight.toPx() } - with(density) { LensHeight.toPx() }) / 2f).roundToInt()
+                                (lensX - itemW / 2f - lensPadPx).roundToInt(),
+                                ((barHeightPx - lensHeightPx) / 2f - lensPadPx).roundToInt()
                             )
                         }
-                        .size(width = lensW, height = LensHeight)
+                        .size(width = boxW, height = boxH)
                         .graphicsLayer {
                             scaleX = lensScaleX
                             scaleY = lensScaleY
                         }
-                        .clip(lensShape)
                         .then(
-                            if (glass && backdrop != null) {
-                                Modifier
-                                    .drawBehind {
-                                        // Isi lensa = konten di belakang (tajam) di posisi lensa; ukurannya ikut
-                                        // membesar bareng lensa, jadi isinya ikut "dibesarkan".
-                                        val o = pillPos - contentOrigin +
-                                            Offset(lensX - itemW / 2f, (BarHeight.toPx() - LensHeight.toPx()) / 2f)
+                            if (refract && lensLayer != null && backdrop != null) {
+                                // Kaca cair asli: salinan konten dibelokkan shader refraksi di dalam kapsul.
+                                Modifier.drawBehind {
+                                    val o = pillPos - contentOrigin +
+                                        Offset(lensX - itemW / 2f - lensPadPx, (barHeightPx - lensHeightPx) / 2f - lensPadPx)
+                                    lensLayer.record(this, layoutDirection, size.toIntSize()) {
                                         translate(-o.x, -o.y) { drawLayer(backdrop) }
-                                        drawRect(
-                                            Brush.verticalGradient(
-                                                listOf(
-                                                    Color.White.copy(alpha = if (pressed) 0.30f else 0.20f),
-                                                    Color.White.copy(alpha = if (pressed) 0.12f else 0.08f)
-                                                )
-                                            )
-                                        )
                                     }
-                                    .border(BorderStroke(1.2.dp, GlassBorderBrush), lensShape)
+                                    drawLayer(lensLayer)
+                                }
+                            } else if (glass && backdrop != null) {
+                                // Cadangan (Android < 13): kapsul bening + isi dibesarkan.
+                                Modifier
+                                    .padding(LensPad)
+                                    .clip(lensShape)
+                                    .drawBehind {
+                                        val o = pillPos - contentOrigin +
+                                            Offset(lensX - itemW / 2f, (barHeightPx - lensHeightPx) / 2f)
+                                        val mag = 1f + (lensScaleX - 1f) * 0.85f
+                                        withTransform({
+                                            scale(mag, mag, pivot = Offset(size.width / 2f, size.height / 2f))
+                                            translate(-o.x, -o.y)
+                                        }) { drawLayer(backdrop) }
+                                        drawRect(Color.White.copy(alpha = if (pressed) 0.07f else 0.05f))
+                                    }
+                                    .border(BorderStroke(0.9.dp, GlassBorderBrush), lensShape)
                             } else {
-                                Modifier.background(zedMoviesTheme.colors.accentContainer.copy(alpha = 0.6f))
+                                Modifier
+                                    .padding(LensPad)
+                                    .clip(lensShape)
+                                    .background(zedMoviesTheme.colors.accentContainer.copy(alpha = 0.6f))
                             }
                         )
                 )
@@ -309,7 +362,7 @@ private fun BottomBarItem(
         modifier = modifier
             .height(LensHeight)
             .graphicsLayer {
-                val s = 1f + 0.18f * boost
+                val s = 1f + 0.32f * boost
                 scaleX = s
                 scaleY = s
             },

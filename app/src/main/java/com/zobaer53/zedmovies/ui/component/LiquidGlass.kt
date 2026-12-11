@@ -21,7 +21,7 @@ val LocalBottomBarPadding = compositionLocalOf<Dp> { 0.dp }
 
 /** Garis tepi kaca: terang di pojok atas-kiri dan bawah-kanan, hampir hilang di tengah (pantulan tepi iPhone). */
 val GlassBorderBrush: Brush = Brush.linearGradient(
-    listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.40f))
+    listOf(Color.White.copy(alpha = 0.32f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.18f))
 )
 
 /**
@@ -31,11 +31,8 @@ val GlassBorderBrush: Brush = Brush.linearGradient(
 fun Modifier.liquidGlass(shape: Shape): Modifier =
     if (ThemeSettings.liquidGlass) {
         this
-            .background(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f))),
-                shape
-            )
-            .border(BorderStroke(1.dp, GlassBorderBrush), shape)
+            .background(Color.White.copy(alpha = 0.035f), shape)
+            .border(BorderStroke(0.8.dp, GlassBorderBrush), shape)
     } else {
         this
     }

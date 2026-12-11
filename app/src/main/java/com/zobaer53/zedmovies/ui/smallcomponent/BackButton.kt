@@ -2,6 +2,7 @@
 
 package com.zobaer53.zedmovies.ui.smallcomponent
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -25,7 +26,8 @@ fun zedMoviesBackButton(
             .background(
                 color = zedMoviesTheme.colors.primaryVariant,
                 shape = zedMoviesTheme.shapes.smallMedium
-            ),
+            )
+            .liquidGlass(zedMoviesTheme.shapes.smallMedium),
         iconResourceId = R.drawable.ic_arrow_back,
         contentDescription = stringResource(id = R.string.back),
         onClick = onClick,
