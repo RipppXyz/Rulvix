@@ -66,7 +66,7 @@ class LiveRepository @Inject constructor(
                 if (cache.exists()) runCatching { cache.readText() }.getOrNull() else null
             }
         } ?: return null
-        return runCatching { M3uParser.parse(text, source.groupContains) }.getOrNull()
+        return runCatching { M3uParser.parse(text, source.groupContains, source.keepForeign, source.sportsOnly) }.getOrNull()
     }
 
     private fun download(url: String): String {

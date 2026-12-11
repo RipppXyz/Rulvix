@@ -1,5 +1,6 @@
-Sekarang ada 2 bahasa: Indonesia dan English (ikut HP, atau pilih di Pengaturan).
-Tab bawah sekarang melayang, tampilannya lebih modern.
-Halaman detail baru: tombol Play gede selebar layar, gradien backdrop ala Netflix.
-Tombol Trailer juga lebar dan gampang dipencet.
-Teks update, pengaturan, halaman aktor, dan dialog Live TV ikut 2 bahasa.
+Tab bawah sekarang melayang ala Telegram, ikon dan tulisannya lega.
+Mode baru "Liquid glass" di Pengaturan (default mati): kaca bening, tab bawah bisa ditekan dan digeser kayak lensa iPhone.
+Football: sumber channel olahraga ditambah banyak dari seluruh dunia.
+Channel olahraga yang mati disembunyiin otomatis.
+Konten sekarang lewat di belakang tab bawah (bukan kepotong di atasnya).
+Bahasa Indonesia dan English (ikut HP, atau pilih di Pengaturan).

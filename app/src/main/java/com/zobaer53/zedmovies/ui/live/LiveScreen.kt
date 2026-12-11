@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.live
 
+import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,7 @@ internal fun LiveChannelList(
                 state.visible.isEmpty() ->
                     CenterMessage(text = stringResource(R.string.live_empty))
                 else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp + LocalBottomBarPadding.current),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(state.visible, key = { it.key }) { channel ->

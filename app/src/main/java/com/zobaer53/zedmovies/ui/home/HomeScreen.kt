@@ -1,6 +1,7 @@
 
 package com.zobaer53.zedmovies.ui.home
 
+import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,7 +114,7 @@ private fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
+                contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp + LocalBottomBarPadding.current)
             ) {
                 item {
                     HomeBanner(

@@ -13,7 +13,12 @@ internal object M3uParser {
     private val bracketRegex = Regex("""\s*[\(\[][^\)\]]*[\)\]]""")
 
     /** [groupContains]: kalau diisi, cuma channel yang grupnya mengandung teks itu yang diambil. */
-    fun parse(text: String, groupContains: String? = null): List<LiveChannel> {
+    fun parse(
+        text: String,
+        groupContains: String? = null,
+        keepForeign: Boolean = false,
+        sportsOnly: Boolean = false
+    ): List<LiveChannel> {
         val result = ArrayList<LiveChannel>()
         var rawName: String? = null
         var logo: String? = null
@@ -58,7 +63,8 @@ internal object M3uParser {
                     val isMain = cleanName.isNotBlank() && channelKey(cleanName) in RulvixConfig.MAIN_CHANNELS
                     val groupOk = groupContains == null || isMain || group.contains(groupContains, ignoreCase = true)
                     if (!title.isNullOrBlank() && streamUrl.startsWith("https://") && groupOk &&
-                        !isForeign(tvgId, group) &&
+                        (keepForeign || !isForeign(tvgId, group)) &&
+                        (!sportsOnly || isSport(cleanName, group)) &&
                         !path.endsWith(".mpd") && !isYoutube(streamUrl)
                     ) {
                         val clean = cleanName.ifBlank { title }
@@ -111,6 +117,18 @@ internal object M3uParser {
         val code = tvgId.substringBefore('@').substringAfterLast('.', "").lowercase()
         if (code in foreignCodes) return true
         return foreignWords.any { g.contains(it) }
+    }
+
+    private val sportWords = listOf(
+        "sport", "bola", "soccer", "football", "futbol", "fútbol", "liga", "league", "fifa", "uefa",
+        "premier", "espn", "olymp", "motogp", "f1", "formula", "nba", "nfl", "mma", "ufc", "wwe",
+        "boxing", "tennis", "golf", "racing", "fight", "red bull", "bein", "dazn"
+    )
+
+    /** Dipakai playlist "sportsOnly": ambil cuma channel yang nama/grupnya nyebut olahraga. */
+    private fun isSport(name: String, group: String): Boolean {
+        val text = "$group $name".lowercase()
+        return sportWords.any { it in text }
     }
 
     private fun isYoutube(url: String): Boolean {

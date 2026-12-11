@@ -324,6 +324,7 @@ fun GenreChipRow(
                     .pressScale { onSelect(index) }
                     .clip(shape)
                     .background(container)
+                    .liquidGlass(shape)
                     .border(BorderStroke(1.5.dp, border), shape)
                     .padding(horizontal = 20.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center

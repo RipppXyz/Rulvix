@@ -36,7 +36,7 @@ internal object LiveStatus {
 
     suspend fun check(channel: LiveChannel): ChannelStatus {
         cached(channel.key).let { if (it != ChannelStatus.Unknown) return it }
-        val native = channel.sources.filter { !it.isWeb }.take(2)
+        val native = channel.sources.filter { !it.isWeb }.take(3)
         if (native.isEmpty()) return ChannelStatus.Unknown
         val result = gate.withPermit {
             withContext(Dispatchers.IO) {

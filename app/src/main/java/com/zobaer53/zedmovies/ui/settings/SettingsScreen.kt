@@ -1,5 +1,7 @@
 package com.zobaer53.zedmovies.ui.settings
 
+import com.zobaer53.zedmovies.ui.component.liquidGlass
+import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -109,7 +111,7 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
                 )
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = LocalBottomBarPadding.current + 16.dp)
         ) {
             Text(
                 text = stringResource(R.string.settings),
@@ -127,6 +129,12 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
             )
 
             Section(title = stringResource(R.string.set_section_display)) {
+                SwitchRow(
+                    label = stringResource(R.string.glass_title),
+                    hint = stringResource(R.string.glass_desc),
+                    checked = ThemeSettings.liquidGlass,
+                    onCheckedChange = { ThemeSettings.setLiquidGlass(context, it) }
+                )
                 SwitchRow(
                     label = stringResource(R.string.amoled_title),
                     hint = stringResource(R.string.amoled_desc),
@@ -263,6 +271,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(zedMoviesTheme.colors.primaryVariant)
+            .liquidGlass(RoundedCornerShape(18.dp))
     ) { content() }
 }
 

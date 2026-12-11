@@ -11,6 +11,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun zedMoviesTheme(
@@ -40,6 +41,15 @@ private fun ProvidezedMoviesThemeDependencies(
             amoled -> AmoledzedMoviesColors
             darkTheme -> DarkzedMoviesColors
             else -> LightzedMoviesColors
+        }.let { base ->
+            // Liquid glass: permukaan (kartu, chip, kolom cari) jadi tint bening, bukan warna solid.
+            if (ThemeSettings.liquidGlass) {
+                base.copy(
+                    primaryVariant = if (darkTheme) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+                )
+            } else {
+                base
+            }
         },
         LocalzedMoviesShapes provides zedMoviesShapes(),
         LocalzedMoviesTypography provides zedMoviesTypography(),

@@ -1,5 +1,6 @@
 package com.zobaer53.zedmovies.ui.component
 
+import com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -65,7 +66,7 @@ fun TvBrowseContent(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp)
+                contentPadding = PaddingValues(top = 18.dp, bottom = 24.dp + LocalBottomBarPadding.current)
             ) {
                 rows.forEach { row ->
                     val shown = row.items.filter { it.matches() }.distinctBy { it.id }

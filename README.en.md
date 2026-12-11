@@ -39,7 +39,9 @@ Rulvix+ (package name stays `com.stream.rulvix`) is a fork of [NoFlix](https://g
 - Actor page: bio, filmography grouped by year.
 - Live TV on the TV Shows page: public playlists plus web fallbacks (ad blocker), automatic source switching, search, category filter, favourites, green/red channel status, and a small window (picture-in-picture).
 - Two languages: English and Indonesian (follows the phone language, or pick one in Settings).
-- Floating bottom tab bar, a details page with a big Play button, AMOLED black mode, onboarding, and release reminders.
+- Telegram-style floating bottom bar, a details page with a big Play button, AMOLED black mode, onboarding, and release reminders.
+- Liquid glass mode (Settings, off by default): clear glass surfaces and a bottom bar that magnifies like a lens when you press and drag.
+- Football tab: free sports channels from around the world, dead channels hidden automatically.
 - TV shows open straight on the episode list and resume from the last position.
 - Built-in ad blocker.
 - In-app updates: the app tells you when a new version is out.

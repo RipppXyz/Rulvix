@@ -42,7 +42,7 @@
     <string name="football">Football</string>
     <string name="label_tv">TV</string>
     <string name="football_soon_title">Schedules, scores &amp; standings coming soon</string>
-    <string name="football_soon_body">For now, watch the free sports channels below.</string>
+    <string name="football_soon_body">Free sports channels from around the world. Dead channels are hidden automatically.</string>
     <string name="football_empty">No sports channels yet. Pull down on the Live TV page to reload.</string>
     <string name="search_no_results">No results</string>
     <string name="wishlist_empty">Nothing saved yet. Tap the heart on a details page.</string>
@@ -315,4 +315,11 @@
     <string name="live_web_skip_msg">Use this if the video is black or playing a different channel.\n\nThis source will be marked bad and will NOT be shown again for %1$s. Switch to another source?</string>
     <string name="play_big">Play now</string>
     <string name="details_more_info">More info</string>
+    <string name="glass_title">Liquid glass</string>
+    <string name="glass_desc">Clear glass surfaces and a bottom bar that magnifies when you press and drag. Off by default.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_tv">TV</string>
+    <string name="nav_football">Football</string>
+    <string name="nav_settings">Settings</string>
 </resources>

@@ -17,6 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import com.zobaer53.zedmovies.ui.live.ChannelStatus
+import com.zobaer53.zedmovies.ui.live.LiveStatus
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -71,7 +76,19 @@ internal fun FootballRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val sportState = remember(state) { state.copy(channels = state.channels.filter { it.isSport() }) }
+    // Channel yang sudah dicek dan MATI disembunyiin otomatis dari tab ini (cek bertahap di latar belakang).
+    val dead = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    val sportAll = remember(state.channels) { state.channels.filter { it.isSport() } }
+    LaunchedEffect(sportAll) {
+        sportAll.chunked(8).forEach { batch ->
+            batch.map { ch -> async { ch.key to LiveStatus.check(ch) } }.awaitAll().forEach { (key, status) ->
+                if (status == ChannelStatus.Down) dead[key] = true
+            }
+        }
+    }
+    val sportState = remember(state, dead.size, sportAll) {
+        state.copy(channels = sportAll.filter { dead[it.key] != true })
+    }
     Column(
         modifier = modifier
             .fillMaxSize()

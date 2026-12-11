@@ -156,7 +156,7 @@
     <string name="live_fav_add">Tambah ke favorit</string>
     <string name="live_fav_remove">Hapus dari favorit</string>
     <string name="football_soon_title">Jadwal, skor &amp; klasemen segera hadir</string>
-    <string name="football_soon_body">Sementara ini, tonton channel olahraga gratis di bawah.</string>
+    <string name="football_soon_body">Channel olahraga gratis dari seluruh dunia. Channel yang mati disembunyiin otomatis.</string>
     <string name="football_empty">Belum ada channel olahraga. Tarik ke bawah di halaman Live TV buat muat ulang.</string>
     <string name="search_no_results">Nggak ketemu</string>
     <string name="wishlist_empty">Belum ada yang disimpan. Ketuk love di halaman detail.</string>
@@ -303,4 +303,11 @@
     <plurals name="filters_not_a_tv_genre">
         <item quantity="other">%1$s bukan genre serial TV di TMDB</item>
     </plurals>
+    <string name="glass_title">Liquid glass</string>
+    <string name="glass_desc">Permukaan kaca bening dan tab bawah yang membesar kalau ditekan dan digeser. Default mati.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_movies">Film</string>
+    <string name="nav_tv">Serial</string>
+    <string name="nav_football">Football</string>
+    <string name="nav_settings">Setelan</string>
 </resources>
