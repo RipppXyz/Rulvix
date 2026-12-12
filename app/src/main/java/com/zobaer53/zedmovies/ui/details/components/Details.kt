@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -369,13 +370,13 @@ private fun MetaRow(year: String, ageLabel: String?, lengthText: String) {
 private fun LabeledLine(label: String, value: String) {
     Text(
         text = androidx.compose.ui.text.buildAnnotatedString {
-            androidx.compose.ui.text.withStyle(
+            withStyle(
                 androidx.compose.ui.text.SpanStyle(
                     color = zedMoviesTheme.colors.textSecondary,
                     fontWeight = FontWeight.Bold
                 )
             ) { append("$label: ") }
-            androidx.compose.ui.text.withStyle(
+            withStyle(
                 androidx.compose.ui.text.SpanStyle(color = zedMoviesTheme.colors.textSecondary)
             ) { append(value) }
         },
