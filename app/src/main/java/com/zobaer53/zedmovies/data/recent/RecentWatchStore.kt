@@ -16,7 +16,9 @@ data class RecentEntry(
     val isTv: Boolean,
     val title: String = "",
     val poster: String? = null,
-    val at: Long = 0L
+    val at: Long = 0L,
+    /** 0..1, dari data lanjut-nonton situs; 0 = belum diketahui. */
+    val progress: Float = 0f
 )
 
 /**
@@ -46,6 +48,12 @@ class RecentWatchStore @Inject constructor(
         }
     }
 
+    fun setProgress(id: Int, isTv: Boolean, fraction: Float) = update { list ->
+        list.map {
+            if (it.id == id && it.isTv == isTv) it.copy(progress = fraction.coerceIn(0f, 1f)) else it
+        }
+    }
+
     fun remove(id: Int, isTv: Boolean) = update { list ->
         list.filterNot { it.id == id && it.isTv == isTv }
     }
@@ -70,7 +78,8 @@ class RecentWatchStore @Inject constructor(
                 isTv = o.optBoolean("tv", false),
                 title = o.optString("title", ""),
                 poster = o.optString("poster", "").ifBlank { null },
-                at = o.optLong("at", 0L)
+                at = o.optLong("at", 0L),
+                progress = o.optDouble("progress", 0.0).toFloat()
             )
         }.take(MAX)
     }.getOrDefault(emptyList())
@@ -85,6 +94,7 @@ class RecentWatchStore @Inject constructor(
                     .put("title", e.title)
                     .put("poster", e.poster ?: "")
                     .put("at", e.at)
+                    .put("progress", e.progress.toDouble())
             )
         }
         return arr.toString()

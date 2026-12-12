@@ -157,6 +157,41 @@ internal fun SettingsRoute(modifier: Modifier = Modifier) {
                 ChoiceRow(stringResource(R.string.language_en), lang == AppLanguage.English) { choose(AppLanguage.English) }
             }
 
+            Section(title = stringResource(R.string.profile_title)) {
+                var name by remember { mutableStateOf(com.zobaer53.zedmovies.ui.ProfileName.get(context)) }
+                var editing by remember { mutableStateOf(false) }
+                LinkRow(
+                    stringResource(R.string.profile_name),
+                    name.ifBlank { stringResource(R.string.profile_name_empty) }
+                ) { editing = true }
+                if (editing) {
+                    var draft by remember { mutableStateOf(name) }
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { editing = false },
+                        title = { Text(stringResource(R.string.profile_name)) },
+                        text = {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = draft,
+                                onValueChange = { draft = it.take(24) },
+                                singleLine = true
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = {
+                                com.zobaer53.zedmovies.ui.ProfileName.set(context, draft)
+                                name = draft.trim()
+                                editing = false
+                            }) { Text(stringResource(R.string.profile_save)) }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { editing = false }) {
+                                Text(stringResource(R.string.profile_cancel))
+                            }
+                        }
+                    )
+                }
+            }
+
             Section(title = stringResource(R.string.set_section_app)) {
                 InfoRow(stringResource(R.string.set_version), info.versionName)
                 InfoRow(stringResource(R.string.set_build), info.versionCode.toString())

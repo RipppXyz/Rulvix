@@ -337,4 +337,17 @@
     <string name="search_placeholder">Cari serial, film…</string>
     <string name="search_recommendations">Rekomendasi Serial TV &amp; Film</string>
     <string name="search_top_results">Hasil Teratas</string>
+    <string name="nav_klip">Klip</string>
+    <string name="klip_info">Info</string>
+    <string name="klip_movie">Film</string>
+    <string name="klip_tv">Serial TV</string>
+    <string name="badge_recent">Baru Ditambahkan</string>
+    <string name="voice_search">Pencarian suara</string>
+    <string name="voice_unavailable">Pencarian suara nggak tersedia di HP ini</string>
+    <string name="continue_watching_for">Lanjutkan Menonton untuk %1$s</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_name">Namamu</string>
+    <string name="profile_name_empty">Belum diisi</string>
+    <string name="profile_save">Simpan</string>
+    <string name="profile_cancel">Batal</string>
 </resources>

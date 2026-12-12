@@ -1,6 +1,7 @@
 package com.zobaer53.zedmovies.ui.webview
 
 import androidx.lifecycle.ViewModel
+import com.zobaer53.zedmovies.data.recent.RecentWatchStore
 import androidx.lifecycle.viewModelScope
 import com.zobaer53.zedmovies.domain.usecase.GetLastWatchedEpisodeUseCase
 import com.zobaer53.zedmovies.domain.usecase.SaveOpenedEpisodeUseCase
@@ -17,7 +18,8 @@ import javax.inject.Inject
 class PlaybackViewModel @Inject constructor(
     private val getLastWatchedEpisodeUseCase: GetLastWatchedEpisodeUseCase,
     private val saveOpenedEpisodeUseCase: SaveOpenedEpisodeUseCase,
-    private val saveSiteWatchProgressUseCase: SaveSiteWatchProgressUseCase
+    private val saveSiteWatchProgressUseCase: SaveSiteWatchProgressUseCase,
+    private val recentWatchStore: RecentWatchStore
 ) : ViewModel() {
     private var lastOpenedEpisode: StreamEpisode? = null
 
@@ -46,6 +48,7 @@ class PlaybackViewModel @Inject constructor(
             )
             return
         }
+        parseSiteProgressFractions(json).forEach { recentWatchStore.setProgress(it.id, it.isTv, it.fraction) }
         val progress = parseStreamWatchProgress(json)
         if (progress.isNotEmpty()) save { saveSiteWatchProgressUseCase(progress) }
     }

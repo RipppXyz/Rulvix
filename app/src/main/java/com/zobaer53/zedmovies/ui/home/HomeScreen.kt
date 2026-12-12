@@ -180,7 +180,14 @@ private fun HomeScreen(
                 if (continueItems.isNotEmpty()) {
                     item(key = "continue_watching") {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            NetflixRowTitle(title = stringResource(id = R.string.continue_watching))
+                            val profileName = remember { com.zobaer53.zedmovies.ui.ProfileName.get(context) }
+                            NetflixRowTitle(
+                                title = if (profileName.isBlank()) {
+                                    stringResource(id = R.string.continue_watching)
+                                } else {
+                                    stringResource(id = R.string.continue_watching_for, profileName)
+                                }
+                            )
                             ContinueWatchingRow(
                                 items = continueItems,
                                 onOpen = { entry ->

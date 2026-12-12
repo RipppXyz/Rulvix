@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.emptyFlow
 
 data class SearchUiState(
     val query: String = "",
+    /** Tebakan ejaan yang lagi dicoba kalau [query] nggak ada hasilnya (mis. "sapiderman" -> "spiderman"). */
+    val correctedQuery: String? = null,
+    val fuzzyExhausted: Boolean = false,
     val filters: SearchFilters = SearchFilters(),
     /** True while the query or the filters are set: results replace the suggestions. */
     val isSearching: Boolean = false,

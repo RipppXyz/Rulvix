@@ -349,4 +349,17 @@
     <string name="search_placeholder">Search shows, movies…</string>
     <string name="search_recommendations">Recommended TV Shows &amp; Movies</string>
     <string name="search_top_results">Top Results</string>
+    <string name="nav_klip">Clips</string>
+    <string name="klip_info">Info</string>
+    <string name="klip_movie">Movie</string>
+    <string name="klip_tv">TV Show</string>
+    <string name="badge_recent">Recently Added</string>
+    <string name="voice_search">Voice search</string>
+    <string name="voice_unavailable">Voice search isn\'t available on this phone</string>
+    <string name="continue_watching_for">Continue Watching for %1$s</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_name">Your name</string>
+    <string name="profile_name_empty">Not set</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_cancel">Cancel</string>
 </resources>

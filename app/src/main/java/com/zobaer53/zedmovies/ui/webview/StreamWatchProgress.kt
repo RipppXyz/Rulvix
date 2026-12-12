@@ -63,3 +63,29 @@ private fun JsonObject.number(key: String) =
 
 private fun JsonObject.int(key: String) =
     number(key)?.takeIf { it == Math.floor(it) && it <= Int.MAX_VALUE }?.toInt()
+
+/** Progres satu judul (film atau serial) dari data lanjut-nonton situs: 0..1. */
+data class SiteProgress(val id: Int, val isTv: Boolean, val fraction: Float)
+
+/** Baca semua entri (film dan serial). Entri terbaru per judul yang dipakai; format situs bisa berubah. */
+fun parseSiteProgressFractions(json: String?): List<SiteProgress> {
+    val entries = json?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } as? JsonArray
+        ?: return emptyList()
+    val out = LinkedHashMap<String, SiteProgress>()
+    for (e in entries) {
+        val o = e as? JsonObject ?: continue
+        val type = o.string("mediaType") ?: continue
+        if (type != "tv" && type != "movie") continue
+        val id = o.string("id")?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: continue
+        val completed = (o["completed"] as? JsonPrimitive)?.booleanOrNull ?: false
+        val pos = o.number("timestamp")
+        val dur = o.number("duration")?.takeIf { it > 0 }
+        val fraction = when {
+            completed -> 1f
+            pos != null && dur != null -> (pos / dur).toFloat().coerceIn(0f, 1f)
+            else -> continue
+        }
+        out.putIfAbsent(type + id, SiteProgress(id, type == "tv", fraction))
+    }
+    return out.values.toList()
+}

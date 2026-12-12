@@ -1,7 +1,9 @@
-Liquid glass: latar tab bawah sekarang abu tembus pandang, bukan hitam.
-Bahasa bawaan sekarang Inggris (bisa diganti di Settings).
-Pencarian dirapikan: kolom cari polos ala Netflix dan daftar judul lebih lega.
-Tab bawah nggak ikut naik lagi pas keyboard muncul, ketutup keyboard seperti Netflix.
-Lanjut nonton dibuat ala Netflix: tombol play di tengah poster, tombol info dan titik tiga.
-Tab bawah: ikon yang aktif merah lagi, liquid glass juga ngikutin merah pas digeser.
-Trailer di halaman detail dirapikan: judul dan logo YouTube disembunyikan.
+Tab baru: Klip, feed trailer judul yang lagi tren (geser ke atas).
+Lanjut nonton: garis merah progres sekarang ikut data tontonan dari pemutar.
+Judul Lanjut Nonton bisa pakai namamu (isi di Settings, Profil).
+Poster rilisan baru dikasih label Recently Added.
+Pencarian: header Search, panah kembali, tombol mic (suara), dan baris per genre.
+Salah ketik di pencarian (mis. sapiderman) dicoba dikoreksi otomatis.
+Tombol filter pindah ke sebelah judul rekomendasi.
+Liquid glass tab bawah: latar abu tembus pandang.
+Bahasa bawaan Inggris, tab bawah ketutup keyboard.

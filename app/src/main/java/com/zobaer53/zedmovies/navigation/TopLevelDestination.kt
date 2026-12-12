@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
+import com.zobaer53.zedmovies.ui.klip.navigation.KlipDestination
 import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
 import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
 import com.zobaer53.zedmovies.ui.settings.navigation.SettingsDestination
@@ -20,6 +21,12 @@ enum class TopLevelDestination(
         destination = HomeDestination.destination,
         iconResourceId = R.drawable.ic_home,
         textResourceId = R.string.home
+    ),
+    Klip(
+        route = KlipDestination.route,
+        destination = KlipDestination.destination,
+        iconResourceId = R.drawable.ic_clips,
+        textResourceId = R.string.nav_klip
     ),
     Live(
         route = LiveDestination.route,

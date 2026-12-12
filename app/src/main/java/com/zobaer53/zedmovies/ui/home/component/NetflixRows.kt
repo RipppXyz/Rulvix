@@ -89,6 +89,24 @@ fun NetflixPoster(
             model = item.posterPath,
             contentDescription = item.title
         )
+        if (item.isNew) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(NetflixRed)
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.badge_recent),
+                    color = Color.White,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+        }
         if (topTen) {
             Box(
                 modifier = Modifier

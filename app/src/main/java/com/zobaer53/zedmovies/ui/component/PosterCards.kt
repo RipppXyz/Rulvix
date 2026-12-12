@@ -41,7 +41,9 @@ data class PosterItem(
     val year: String,
     val genres: List<Genre>,
     val posterPath: String?,
-    val voteAverage: Double = 0.0
+    val voteAverage: Double = 0.0,
+    /** Rilis dalam 45 hari terakhir: tampil label merah "Recently Added". */
+    val isNew: Boolean = false
 )
 
 fun Movie.asPoster() = PosterItem(
@@ -50,7 +52,8 @@ fun Movie.asPoster() = PosterItem(
     year = releaseDate.year,
     genres = genres,
     posterPath = posterPath,
-    voteAverage = voteAverage
+    voteAverage = voteAverage,
+    isNew = releaseDate.isRecent()
 )
 
 fun TvShow.asPoster() = PosterItem(
@@ -59,8 +62,15 @@ fun TvShow.asPoster() = PosterItem(
     year = firstAirDate.year,
     genres = genres,
     posterPath = posterPath,
-    voteAverage = voteAverage
+    voteAverage = voteAverage,
+    isNew = firstAirDate.isRecent()
 )
+
+fun com.zobaer53.zedmovies.data.model.ReleaseDate.isRecent(): Boolean {
+    val day = epochDay ?: return false
+    val today = java.time.LocalDate.now().toEpochDay()
+    return day in (today - 45)..today
+}
 
 private val PosterShape = RoundedCornerShape(18.dp)
 

@@ -85,11 +85,51 @@ class SearchViewModel @Inject constructor(
         SearchEvent.Refresh -> onRefresh()
         SearchEvent.Retry -> onRetry()
         SearchEvent.ClearError -> onClearError()
+        SearchEvent.NoResults -> tryNextSpelling()
+    }
+
+    private var spellingTries: List<String> = emptyList()
+    private var spellingIndex = 0
+
+    /** Hasil kosong: coba ejaan lain (hapus/tukar satu huruf), satu per satu, sampai ada hasil. */
+    private fun tryNextSpelling() {
+        val state = _uiState.value
+        val q = state.query.trim()
+        if (q.length < 5 || state.fuzzyExhausted || !state.isSearching) return
+        if (spellingTries.isEmpty()) spellingTries = spellingVariants(q)
+        if (spellingIndex >= spellingTries.size) {
+            _uiState.update { it.copy(correctedQuery = null, fuzzyExhausted = true) }
+            showResults()
+            return
+        }
+        val next = spellingTries[spellingIndex++]
+        _uiState.update { it.copy(correctedQuery = next) }
+        showResults()
+    }
+
+    private fun spellingVariants(q: String): List<String> {
+        val lower = q.lowercase()
+        val out = LinkedHashSet<String>()
+        for (i in lower.indices) out += lower.removeRange(i, i + 1)
+        for (i in 0 until lower.length - 1) {
+            val c = lower.toCharArray()
+            val t = c[i]; c[i] = c[i + 1]; c[i + 1] = t
+            out += String(c)
+        }
+        out.remove(lower)
+        return out.filter { it.length >= 3 }.take(12)
     }
 
     private fun onQueryChange(query: String) {
+        spellingTries = emptyList()
+        spellingIndex = 0
         _uiState.update {
-            it.copy(query = query, isSearching = query.isNotBlank() || it.filters.isActive)
+            it.copy(
+                query = query,
+                correctedQuery = null,
+                fuzzyExhausted = false,
+                isSearching = query.isNotBlank() || it.filters.isActive
+            )
         }
         searchDebounced()
     }
@@ -162,7 +202,7 @@ class SearchViewModel @Inject constructor(
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         resultsScope = scope
 
-        val query = state.query.trim()
+        val query = (state.correctedQuery ?: state.query).trim()
         val filters = state.filters.asSearchFiltersModel()
         val unmatchableMovieGenres = filters.unmatchableGenres(FilterMediaTypeModel.MOVIE)
         val unmatchableTvShowGenres = filters.unmatchableGenres(FilterMediaTypeModel.TV_SHOW)

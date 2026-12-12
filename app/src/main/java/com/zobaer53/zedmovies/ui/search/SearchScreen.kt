@@ -28,6 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
@@ -52,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import com.zobaer53.zedmovies.ui.component.PosterItem
+import com.zobaer53.zedmovies.ui.component.isRecent
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage
 import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesCircularProgressIndicator
 import com.zobaer53.zedmovies.ui.home.component.NetflixPoster
@@ -118,7 +128,8 @@ internal fun SearchRoute(
         onMovieClick = onMovieClick,
         onTvShowClick = onTvShowClick,
         onRetry = { viewModel.onEvent(SearchEvent.Retry) },
-        onOfflineModeClick = { viewModel.onEvent(SearchEvent.ClearError) }
+        onOfflineModeClick = { viewModel.onEvent(SearchEvent.ClearError) },
+        onNoResults = { viewModel.onEvent(SearchEvent.NoResults) }
     )
 }
 
@@ -141,11 +152,36 @@ private fun SearchScreen(
     onTvShowClick: (Int) -> Unit,
     onRetry: () -> Unit,
     onOfflineModeClick: () -> Unit,
+    onNoResults: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isFiltersSheetOpen by rememberSaveable { mutableStateOf(false) }
     // True setelah tombol cari di keyboard ditekan: hasil tampil sebagai baris poster (ala Netflix).
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val changeQuery: (String) -> Unit = {
+        submitted = false
+        onQueryChange(it)
+    }
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!text.isNullOrBlank()) {
+            changeQuery(text)
+            submitted = true
+        }
+    }
+    val startVoice = {
+        try {
+            speech.launch(
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            )
+        } catch (e: Exception) {
+            Toast.makeText(context, R.string.voice_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val activeFilters = uiState.filters.activeFilters
     if (isFiltersSheetOpen) {
         FiltersSheet(
@@ -172,16 +208,26 @@ private fun SearchScreen(
                 }
             )
     ) {
+        if (!focused && uiState.query.isEmpty()) {
+            Text(
+                text = stringResource(id = R.string.nav_search),
+                modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 10.dp),
+                style = zedMoviesTheme.typography.semiBold.h2,
+                color = zedMoviesTheme.colors.textPrimary
+            )
+        }
         SearchTextField(
             modifier = Modifier.fillMaxWidth(),
             query = uiState.query,
-            onQueryChange = {
-                submitted = false
-                onQueryChange(it)
-            },
+            focused = focused,
+            onFocusChange = { focused = it },
+            onQueryChange = changeQuery,
             onSubmit = { submitted = true },
-            activeFilterCount = activeFilters.size,
-            onFiltersClick = { isFiltersSheetOpen = true }
+            onBack = {
+                changeQuery("")
+                focusManager.clearFocus()
+            },
+            onMic = { startVoice() }
         )
         AnimatedVisibility(visible = activeFilters.isNotEmpty()) {
             Column(modifier = Modifier.padding(bottom = zedMoviesTheme.spacing.small)) {
@@ -234,6 +280,9 @@ private fun SearchScreen(
                         showMovies = !noMovies,
                         showTvShows = !noTv,
                         submitted = submitted,
+                        correctedQuery = uiState.correctedQuery,
+                        canCorrect = !uiState.fuzzyExhausted && uiState.query.trim().length >= 5,
+                        onNoResults = onNoResults,
                         onMovieClick = onMovieClick,
                         onTvShowClick = onTvShowClick,
                         emptyContent = {
@@ -277,7 +326,16 @@ private fun SearchScreen(
                             contentPadding = PaddingValues(bottom = zedMoviesTheme.spacing.extraMedium)
                         ) {
                             item(key = "recommendations_title") {
-                                NetflixRowTitle(title = stringResource(id = R.string.search_recommendations))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    NetflixRowTitle(
+                                        title = stringResource(id = R.string.search_recommendations),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    FiltersButton(
+                                        activeCount = activeFilters.size,
+                                        onClick = { isFiltersSheetOpen = true }
+                                    )
+                                }
                             }
                             items(recommendations, key = { it.key }) { hit ->
                                 HitListRow(hit = hit, onClick = { openHit(hit, onMovieClick, onTvShowClick) })
@@ -296,14 +354,22 @@ private data class Hit(
     val title: String,
     val image: String?,
     val poster: String?,
-    val isTv: Boolean
+    val isTv: Boolean,
+    val genres: List<Int> = emptyList(),
+    val isNew: Boolean = false
 ) {
     val key: String get() = (if (isTv) "t" else "m") + id
 }
 
-private fun Movie.toHit() = Hit(id, title, backdropPath ?: posterPath, posterPath, false)
+private fun Movie.toHit() = Hit(
+    id, title, backdropPath ?: posterPath, posterPath, false,
+    genres.map { it.nameResourceId }, releaseDate.isRecent()
+)
 
-private fun TvShow.toHit() = Hit(id, name, backdropPath ?: posterPath, posterPath, true)
+private fun TvShow.toHit() = Hit(
+    id, name, backdropPath ?: posterPath, posterPath, true,
+    genres.map { it.nameResourceId }, firstAirDate.isRecent()
+)
 
 private fun openHit(hit: Hit, onMovieClick: (Int) -> Unit, onTvShowClick: (Int) -> Unit) {
     if (hit.isTv) onTvShowClick(hit.id) else onMovieClick(hit.id)
@@ -346,6 +412,9 @@ private fun NetflixSearchResults(
     showMovies: Boolean,
     showTvShows: Boolean,
     submitted: Boolean,
+    correctedQuery: String?,
+    canCorrect: Boolean,
+    onNoResults: () -> Unit,
     onMovieClick: (Int) -> Unit,
     onTvShowClick: (Int) -> Unit,
     emptyContent: @Composable () -> Unit
@@ -363,8 +432,26 @@ private fun NetflixSearchResults(
     val loading = (showMovies && movies.loadState.refresh is LoadState.Loading) ||
         (showTvShows && tvShows.loadState.refresh is LoadState.Loading)
     val all = interleave(movieHits, tvHits)
+    val empty = all.isEmpty() && !loading
+    // Nggak ada hasil: tunggu sebentar, lalu coba ejaan lain (typo kayak "sapiderman").
+    LaunchedEffect(empty, correctedQuery, canCorrect) {
+        if (empty && canCorrect) {
+            delay(1000)
+            onNoResults()
+        }
+    }
+    val genreRows = remember(all) {
+        all.flatMap { h -> h.genres.map { g -> g to h } }
+            .groupBy({ it.first }, { it.second })
+            .entries.filter { it.value.size >= 3 }
+            .sortedByDescending { it.value.size }
+            .take(3)
+    }
     when {
         all.isEmpty() && loading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            zedMoviesCircularProgressIndicator()
+        }
+        all.isEmpty() && canCorrect && correctedQuery != null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             zedMoviesCircularProgressIndicator()
         }
         all.isEmpty() -> emptyContent()
@@ -388,6 +475,13 @@ private fun NetflixSearchResults(
                         onClick = { openHit(it, onMovieClick, onTvShowClick) }
                     )
                 }
+            }
+            items(genreRows, key = { "g" + it.key }) { row ->
+                HitPosterRow(
+                    title = stringResource(id = row.key),
+                    hits = row.value,
+                    onClick = { openHit(it, onMovieClick, onTvShowClick) }
+                )
             }
             if (tvHits.isNotEmpty()) {
                 item(key = "tv") {
@@ -425,7 +519,8 @@ private fun HitPosterRow(title: String, hits: List<Hit>, onClick: (Hit) -> Unit)
                         title = hit.title,
                         year = "",
                         genres = emptyList(),
-                        posterPath = hit.poster
+                        posterPath = hit.poster,
+                        isNew = hit.isNew
                     ),
                     onClick = { onClick(hit) }
                 )
@@ -482,18 +577,23 @@ private fun HitListRow(hit: Hit, onClick: () -> Unit) {
 @Composable
 private fun SearchTextField(
     query: String,
+    focused: Boolean,
+    onFocusChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
-    activeFilterCount: Int,
-    onFiltersClick: () -> Unit,
+    onBack: () -> Unit,
+    onMic: () -> Unit,
     modifier: Modifier = Modifier,
     focusManager: FocusManager = LocalFocusManager.current
 ) {
-    // Bar polos ala Netflix: kotak abu gelap selebar layar, ikon cari di kiri, tanpa garis/sudut bulat.
+    // Bar polos ala Netflix. Panah kembali: pas belum fokus dan kosong, atau pas lagi ngetik; selain itu ikon cari.
+    val showArrow = (!focused && query.isEmpty()) || (focused && query.isNotEmpty())
     androidx.compose.foundation.text.BasicTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { onFocusChange(it.isFocused) },
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(
             color = zedMoviesTheme.colors.textPrimary,
@@ -518,10 +618,12 @@ private fun SearchTextField(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_search),
-                    contentDescription = stringResource(id = R.string.search_placeholder),
+                    painter = painterResource(id = if (showArrow) R.drawable.ic_arrow_back else R.drawable.ic_search),
+                    contentDescription = stringResource(id = R.string.nav_search),
                     tint = zedMoviesTheme.colors.textSecondary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clickable(enabled = showArrow, onClick = onBack)
                 )
                 Box(
                     modifier = Modifier
@@ -539,14 +641,19 @@ private fun SearchTextField(
                     }
                     inner()
                 }
-                AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                if (query.isNotEmpty()) {
                     zedMoviesIconButton(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(id = R.string.clear),
                         onClick = { onQueryChange("") }
                     )
+                } else {
+                    zedMoviesIconButton(
+                        iconResourceId = R.drawable.ic_mic,
+                        contentDescription = stringResource(id = R.string.voice_search),
+                        onClick = onMic
+                    )
                 }
-                FiltersButton(activeCount = activeFilterCount, onClick = onFiltersClick)
             }
         }
     )

@@ -19,6 +19,7 @@ import com.zobaer53.zedmovies.ui.details.navigation.DetailsDestination
 import com.zobaer53.zedmovies.ui.details.navigation.detailsGraph
 import com.zobaer53.zedmovies.ui.home.navigation.homeGraph
 import com.zobaer53.zedmovies.ui.list.navigation.ListDestination
+import com.zobaer53.zedmovies.ui.klip.navigation.klipGraph
 import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
 import com.zobaer53.zedmovies.ui.live.navigation.liveGraph
 import com.zobaer53.zedmovies.ui.list.navigation.listGraph
@@ -115,6 +116,7 @@ fun ZedMoviesNavHost(
             onSearchClick = openSearch,
             onBellClick = openNotifications
         )
+        klipGraph(onNavigateToDetailsDestination = openDetails)
         liveGraph(onBackButtonClick = onBackClick)
         searchGraph(
             onBackButtonClick = onBackClick,

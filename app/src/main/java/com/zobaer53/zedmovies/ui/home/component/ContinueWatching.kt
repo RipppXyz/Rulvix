@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,7 +49,7 @@ private val CardWidth = 110.dp
 /**
  * Baris "Lanjut nonton" ala Netflix: poster dengan tombol play di tengah, garis progres di bawahnya,
  * lalu tombol info (i) dan titik tiga (hapus dari daftar). Ketuk poster = buka lagi di pemutar,
- * (i) = halaman detail. Posisi menit film tidak dicatat, jadi garis progres cuma jalurnya (kosong).
+ * (i) = halaman detail. Garis merah = progres dari data lanjut-nonton situs (kosong kalau belum dilaporkan).
  */
 @Composable
 internal fun ContinueWatchingRow(
@@ -122,7 +123,16 @@ private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onInfo: () -> U
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(Color.White.copy(alpha = 0.35f))
-        )
+        ) {
+            if (entry.progress > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(entry.progress.coerceIn(0.03f, 1f))
+                        .background(Color(0xFFE50914))
+                )
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
