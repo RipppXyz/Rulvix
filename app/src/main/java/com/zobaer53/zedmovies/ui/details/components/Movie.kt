@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asNames
 import com.zobaer53.zedmovies.R
+import com.zobaer53.zedmovies.ui.details.DetailsExtrasState
 import com.zobaer53.zedmovies.data.model.MovieDetails
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.NoMovieRuntimeValue
 
@@ -16,7 +17,8 @@ internal fun MovieDetailsItem(
     movieDetails: MovieDetails,
     onBackButtonClick: () -> Unit,
     onWishlistButtonClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extras: DetailsExtrasState = DetailsExtrasState()
 ) {
     with(movieDetails) {
         DetailsItem(
@@ -26,6 +28,8 @@ internal fun MovieDetailsItem(
             title = title,
             overview = overview,
             posterPath = posterPath,
+            backdropPath = backdropPath,
+            extras = extras,
             releaseDate = releaseDate,
             runtime = if (runtime == NoMovieRuntimeValue) {
                 stringResource(id = R.string.no_runtime)

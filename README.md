@@ -41,7 +41,6 @@ Rulvix+ (nama paket tetap `com.stream.rulvix`) adalah fork dari [NoFlix](https:/
 - Dua bahasa: Indonesia dan Inggris (ikut bahasa HP, atau pilih sendiri di Pengaturan).
 - Tab bawah melayang ala Telegram, halaman detail dengan tombol Play besar, mode AMOLED, onboarding, dan pengingat tayang.
 - Mode liquid glass (Pengaturan, default mati): permukaan kaca bening dan tab bawah yang membesar kayak lensa kalau ditekan dan digeser.
-- Tab Football: channel olahraga gratis dari seluruh dunia, channel yang mati disembunyiin otomatis.
 - Channel TV langsung di halaman TV Show, dari playlist publik plus situs web cadangan (ad blocker), pindah sumber otomatis kalau ada yang mati, bisa dicari dan difilter kategori.
 - Settings: info versi dan perangkat, link repo, dan tombol cek update manual.
 - Serial TV langsung ke daftar episode, dan lanjut dari menit terakhir kalau pemutar sempat crash.

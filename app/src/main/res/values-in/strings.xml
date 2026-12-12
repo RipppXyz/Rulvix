@@ -29,7 +29,6 @@
     <string name="wishlist">Wishlist</string>
     <string name="settings">Pengaturan</string>
     <string name="live_tv_channels">Channel TV Live</string>
-    <string name="football">Football</string>
     <string name="label_tv">TV</string>
     <string name="label_movie">Film</string>
     <string name="no_internet_connection">Nggak ada internet</string>
@@ -155,9 +154,6 @@
     <string name="live_favorites">Favorit</string>
     <string name="live_fav_add">Tambah ke favorit</string>
     <string name="live_fav_remove">Hapus dari favorit</string>
-    <string name="football_soon_title">Jadwal, skor &amp; klasemen segera hadir</string>
-    <string name="football_soon_body">Channel olahraga gratis dari seluruh dunia. Channel yang mati disembunyiin otomatis.</string>
-    <string name="football_empty">Belum ada channel olahraga. Tarik ke bawah di halaman Live TV buat muat ulang.</string>
     <string name="search_no_results">Nggak ketemu</string>
     <string name="wishlist_empty">Belum ada yang disimpan. Ketuk love di halaman detail.</string>
     <string name="amoled_title">Mode AMOLED</string>
@@ -169,8 +165,8 @@
     <string name="onb1_body">Cari, simpan, dan lanjut nonton dari mana kamu berhenti.</string>
     <string name="onb2_title">Live TV</string>
     <string name="onb2_body">Channel TV gratis. Tandai favoritmu pakai love biar selalu di atas.</string>
-    <string name="onb3_title">Football</string>
-    <string name="onb3_body">Channel olahraga gratis sekarang, jadwal dan skor menyusul.</string>
+    <string name="onb3_title">Live TV</string>
+    <string name="onb3_body">Channel TV Indonesia gratis, siaran langsung, langsung di app.</string>
     <string name="remind_me">Ingatkan saya</string>
     <string name="remind_on">Pengingat aktif</string>
     <string name="remind_notif_title">Hari ini bisa ditonton</string>
@@ -308,6 +304,34 @@
     <string name="nav_home">Beranda</string>
     <string name="nav_movies">Film</string>
     <string name="nav_tv">Serial</string>
-    <string name="nav_football">Football</string>
     <string name="nav_settings">Setelan</string>
+
+    <!-- v43: tampilan ala Netflix -->
+    <string name="nav_live">Live TV</string>
+    <string name="nav_search">Cari</string>
+    <string name="chip_shows">Serial</string>
+    <string name="my_list">Daftarku</string>
+    <string name="trending_shows">Serial Lagi Ramai</string>
+    <string name="top_rated_movies">Film Rating Tertinggi</string>
+    <string name="top_rated_shows">Serial Rating Tertinggi</string>
+    <string name="row_genre_movies">Film %1$s</string>
+    <string name="row_genre_shows">Serial %1$s</string>
+    <string name="badge_top10">TOP 10</string>
+    <string name="tab_episodes">Episode</string>
+    <string name="tab_more_like_this">Mirip Ini</string>
+    <string name="tab_cast">Pemeran</string>
+    <string name="season_label">Season %1$d</string>
+    <string name="episode_minutes">%1$dm</string>
+    <string name="no_episodes">Belum ada daftar episode.</string>
+    <string name="no_similar">Belum ada yang mirip.</string>
+    <string name="starring">Pemeran</string>
+    <string name="director">Sutradara</string>
+    <string name="genres_label">Genre</string>
+    <string name="share">Bagikan</string>
+    <string name="share_text">%1$s di Rulvix+</string>
+    <string name="mute">Bisukan</string>
+    <string name="unmute">Nyalakan suara</string>
+    <plurals name="seasons_count">
+        <item quantity="other">%d Season</item>
+    </plurals>
 </resources>

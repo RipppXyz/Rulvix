@@ -39,11 +39,7 @@
     <string name="live_favorites">Favorites</string>
     <string name="live_fav_add">Add to favorites</string>
     <string name="live_fav_remove">Remove from favorites</string>
-    <string name="football">Football</string>
     <string name="label_tv">TV</string>
-    <string name="football_soon_title">Schedules, scores &amp; standings coming soon</string>
-    <string name="football_soon_body">Free sports channels from around the world. Dead channels are hidden automatically.</string>
-    <string name="football_empty">No sports channels yet. Pull down on the Live TV page to reload.</string>
     <string name="search_no_results">No results</string>
     <string name="wishlist_empty">Nothing saved yet. Tap the heart on a details page.</string>
     <string name="amoled_title">AMOLED mode</string>
@@ -55,8 +51,8 @@
     <string name="onb1_body">Search, save, and pick up right where you left off.</string>
     <string name="onb2_title">Live TV</string>
     <string name="onb2_body">Free TV channels. Tap the heart to keep your favorites on top.</string>
-    <string name="onb3_title">Football</string>
-    <string name="onb3_body">Free sports channels now, schedules and scores coming later.</string>
+    <string name="onb3_title">Live TV</string>
+    <string name="onb3_body">Free Indonesian TV channels, live, right in the app.</string>
     <string name="remind_me">Remind me</string>
     <string name="remind_on">Reminder on</string>
     <string name="remind_notif_title">Available to watch today</string>
@@ -320,6 +316,35 @@
     <string name="nav_home">Home</string>
     <string name="nav_movies">Movies</string>
     <string name="nav_tv">TV</string>
-    <string name="nav_football">Football</string>
     <string name="nav_settings">Settings</string>
+
+    <!-- v43: tampilan ala Netflix -->
+    <string name="nav_live">Live TV</string>
+    <string name="nav_search">Search</string>
+    <string name="chip_shows">Shows</string>
+    <string name="my_list">My List</string>
+    <string name="trending_shows">Trending Shows</string>
+    <string name="top_rated_movies">Top Rated Movies</string>
+    <string name="top_rated_shows">Top Rated Shows</string>
+    <string name="row_genre_movies">%1$s Movies</string>
+    <string name="row_genre_shows">%1$s Shows</string>
+    <string name="badge_top10">TOP 10</string>
+    <string name="tab_episodes">Episodes</string>
+    <string name="tab_more_like_this">More Like This</string>
+    <string name="tab_cast">Cast</string>
+    <string name="season_label">Season %1$d</string>
+    <string name="episode_minutes">%1$dm</string>
+    <string name="no_episodes">No episodes listed yet.</string>
+    <string name="no_similar">Nothing similar found.</string>
+    <string name="starring">Starring</string>
+    <string name="director">Director</string>
+    <string name="genres_label">Genres</string>
+    <string name="share">Share</string>
+    <string name="share_text">%1$s on Rulvix+</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <plurals name="seasons_count">
+        <item quantity="one">%d Season</item>
+        <item quantity="other">%d Seasons</item>
+    </plurals>
 </resources>

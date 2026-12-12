@@ -90,7 +90,11 @@ class WebViewActivity : ComponentActivity()  {
         val filter = AdFilter.create(this)
         val type = intent.getStringExtra("type") ?: ""
         val isTv = type.trim().lowercase() == "tv"
-        isVideoPage = !isTv
+        // Dari daftar episode di halaman detail: langsung ke episode itu, bukan halaman series.
+        val epSeason = intent.getIntExtra("season", 0)
+        val epNumber = intent.getIntExtra("episode", 0)
+        val directEpisode = isTv && epSeason > 0 && epNumber > 0
+        isVideoPage = !isTv || directEpisode
         // Masuk daftar "Lanjut nonton" di home.
         recentWatchStore.record(tmdbId, isTv)
         // Lega-in memori buat player: gambar poster di layar belakang dibuang dari RAM
@@ -98,7 +102,7 @@ class WebViewActivity : ComponentActivity()  {
         SingletonImageLoader.get(this).memoryCache?.clear()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsMiniPlayer()) {
             // Android 12+: pressing Home or swiping up also shrinks the video instead of pausing it.
-            setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(!isTv).build())
+            setPictureInPictureParams(miniPlayerParams().setAutoEnterEnabled(!isTv || directEpisode).build())
         }
         setContent {
             Surface(
@@ -109,7 +113,9 @@ class WebViewActivity : ComponentActivity()  {
                 // A TV show always opens on its series page (episode list), on the season the
                 // user watched last, so another episode can be picked. Movies open the player.
                 val streamUrl by produceState<String?>(initialValue = null) {
-                    value = if (isTv) {
+                    value = if (directEpisode) {
+                        buildStreamEpisodeUrl(StreamEpisode(tmdbId, epSeason, epNumber))
+                    } else if (isTv) {
                         val resume = viewModel.getLastWatchedEpisode(tmdbId)
                         buildStreamShowUrl(tmdbId, resume?.season)
                     } else {

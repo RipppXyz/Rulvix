@@ -19,6 +19,8 @@ import com.zobaer53.zedmovies.data.network.util.Constants.Path.POPULAR_TV_SHOW
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.SEARCH_TV_SHOW
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.TOP_RATED_TV_SHOW
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.TRENDING_TV_SHOW
+import com.zobaer53.zedmovies.data.network.model.extras.NetworkMiniPage
+import com.zobaer53.zedmovies.data.network.model.extras.NetworkSeasonDetails
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -78,4 +80,19 @@ interface TvShowService {
         @Query(PAGE) page: Int = DEFAULT_PAGE,
         @Query(Discover.FIRST_AIR_DATE_YEAR) firstAirDateYear: Int? = null
     ): ZedMoviesResult<TvShowResponseDto>
+
+    /** Daftar episode satu season (nama, sinopsis, durasi, gambar). */
+    @GET("tv/{id}/season/{season}")
+    suspend fun getSeason(
+        @Path("id") id: Int,
+        @Path("season") season: Int,
+        @Query(LANGUAGE) language: String
+    ): ZedMoviesResult<NetworkSeasonDetails>
+
+    /** Serial lain yang mirip, buat tab "More Like This". */
+    @GET("tv/{id}/recommendations")
+    suspend fun getRecommendations(
+        @Path("id") id: Int,
+        @Query(LANGUAGE) language: String
+    ): ZedMoviesResult<NetworkMiniPage>
 }

@@ -22,21 +22,19 @@ import com.zobaer53.zedmovies.ui.list.navigation.ListDestination
 import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
 import com.zobaer53.zedmovies.ui.live.navigation.liveGraph
 import com.zobaer53.zedmovies.ui.list.navigation.listGraph
-import com.zobaer53.zedmovies.ui.movies.navigation.moviesGraph
 import com.zobaer53.zedmovies.ui.notifications.navigation.NotificationsDestination
 import com.zobaer53.zedmovies.ui.notifications.navigation.notificationsGraph
 import com.zobaer53.zedmovies.ui.settings.navigation.settingsGraph
 import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
 import com.zobaer53.zedmovies.ui.search.navigation.searchGraph
-import com.zobaer53.zedmovies.ui.tvshows.navigation.tvShowsGraph
 import com.zobaer53.zedmovies.ui.person.LocalPersonClick
 import com.zobaer53.zedmovies.ui.person.PersonDestination
 import com.zobaer53.zedmovies.ui.person.personGraph
 import com.zobaer53.zedmovies.ui.webview.WebViewActivity
 import com.zobaer53.zedmovies.ui.wishlist.navigation.WishlistDestination
 import com.zobaer53.zedmovies.ui.wishlist.navigation.wishlistGraph
-import com.zobaer53.zedmovies.ui.football.footballGraph
 import com.zobaer53.zedmovies.ui.component.LocalOpenWishlist
+import com.zobaer53.zedmovies.ui.component.LocalMediaClick
 
 @Composable
 fun ZedMoviesNavHost(
@@ -51,27 +49,21 @@ fun ZedMoviesNavHost(
 ) {
     val context = LocalContext.current
     val openDetails: (com.zobaer53.zedmovies.data.model.MediaType.Details) -> Unit = {
-        if (it is com.zobaer53.zedmovies.data.model.MediaType.Details.TvShow && it.id !in ReleaseGate.unreleasedTvIds) {
-            // TV show: lewatin halaman detail, langsung ke halaman series (daftar episode).
-            context.startActivity(
-                Intent(context, WebViewActivity::class.java).apply {
-                    putExtra("type", "tv")
-                    putExtra("tmdbId", it.id)
-                }
-            )
-        } else {
-            onNavigateToDestination(DetailsDestination, DetailsDestination.createNavigationRoute(it))
-        }
+        onNavigateToDestination(DetailsDestination, DetailsDestination.createNavigationRoute(it))
     }
     val openPerson: (Int) -> Unit = {
         onNavigateToDestination(PersonDestination, PersonDestination.createNavigationRoute(it))
     }
-    val openSearch = { onNavigateToDestination(SearchDestination, SearchDestination.route) }
+    val openSearch = { onNavigateToDestination(TopLevelDestination.Search, SearchDestination.route) }
     val openNotifications =
         { onNavigateToDestination(NotificationsDestination, NotificationsDestination.route) }
 
     val openWishlist = { onNavigateToDestination(WishlistDestination, WishlistDestination.route) }
-    CompositionLocalProvider(LocalPersonClick provides openPerson, LocalOpenWishlist provides openWishlist) {
+    CompositionLocalProvider(
+        LocalPersonClick provides openPerson,
+        LocalOpenWishlist provides openWishlist,
+        LocalMediaClick provides openDetails
+    ) {
     NavHost(
         modifier = modifier,
         navController = navController,
@@ -123,29 +115,6 @@ fun ZedMoviesNavHost(
             onSearchClick = openSearch,
             onBellClick = openNotifications
         )
-        moviesGraph(
-            onSeeAllClick = {
-                onNavigateToDestination(
-                    ListDestination,
-                    ListDestination.createNavigationRoute(it, ListDestination.KindMovie)
-                )
-            },
-            onMovieClick = { openDetails(com.zobaer53.zedmovies.data.model.MediaType.Details.Movie(it)) },
-            onSearchClick = openSearch,
-            onBellClick = openNotifications
-        )
-        tvShowsGraph(
-            onSeeAllClick = {
-                onNavigateToDestination(
-                    ListDestination,
-                    ListDestination.createNavigationRoute(it, ListDestination.KindTv)
-                )
-            },
-            onSeeAllChannelsClick = { onNavigateToDestination(LiveDestination, LiveDestination.route) },
-            onTvShowClick = { openDetails(com.zobaer53.zedmovies.data.model.MediaType.Details.TvShow(it)) },
-            onSearchClick = openSearch,
-            onBellClick = openNotifications
-        )
         liveGraph(onBackButtonClick = onBackClick)
         searchGraph(
             onBackButtonClick = onBackClick,
@@ -159,7 +128,6 @@ fun ZedMoviesNavHost(
             onBackButtonClick = onBackClick,
             onNavigateToDetailsDestination = openDetails
         )
-        footballGraph(onSearchClick = openSearch, onBellClick = openNotifications)
         notificationsGraph(
             onBackButtonClick = onBackClick,
             onMovieClick = { openDetails(com.zobaer53.zedmovies.data.model.MediaType.Details.Movie(it)) },

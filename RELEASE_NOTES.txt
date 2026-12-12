@@ -1,5 +1,8 @@
-Football: jadwal, skor live, hasil, dan klasemen 8 kompetisi.
-Notifikasi muncul saat mini player aktif.
-Izin notifikasi diminta di awal.
-Buka aplikasi nggak lagi menghentikan musik.
-Liquid glass tetap mati secara default (nyalakan di Settings).
+Tampilan baru ala Netflix: latar hitam, header dan tab bawah baru.
+Film dan serial digabung di Home, ada chip Shows dan Movies.
+Tab bawah sekarang: Home, Live TV, Search, Settings.
+Halaman detail baru: trailer nyatu di atas (jalan tanpa suara), tombol Play besar.
+Serial punya daftar episode per season, tap episode langsung diputar.
+Ada tab Mirip Ini dan Pemeran di halaman detail.
+Football dihapus.
+Liquid glass tetap ada (nyalakan di Settings).

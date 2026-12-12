@@ -75,9 +75,8 @@ private val LensPad = 20.dp
 /** Nama tab yang pendek supaya nggak mepet di 5 tab (nama panjang tetap dipakai di tempat lain). */
 private fun navLabel(d: TopLevelDestination): Int = when (d) {
     TopLevelDestination.Home -> R.string.nav_home
-    TopLevelDestination.Movies -> R.string.nav_movies
-    TopLevelDestination.TvShows -> R.string.nav_tv
-    TopLevelDestination.Football -> R.string.nav_football
+    TopLevelDestination.Live -> R.string.nav_live
+    TopLevelDestination.Search -> R.string.nav_search
     TopLevelDestination.Settings -> R.string.nav_settings
 }
 
@@ -312,7 +311,7 @@ private fun BottomBarItem(
 ) {
     val idle = if (glass) zedMoviesTheme.colors.textPrimary.copy(alpha = 0.78f) else zedMoviesTheme.colors.textSecondary
     val tint by animateColorAsState(
-        targetValue = if (selected) zedMoviesTheme.colors.accent else idle,
+        targetValue = if (selected) zedMoviesTheme.colors.textPrimary else idle,
         animationSpec = tween(200),
         label = "tabTint"
     )

@@ -13,7 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import com.zobaer53.zedmovies.ui.designsystem.theme.ThemeSettings
 
 /**
- * Tinggi tab bawah yang melayang. Layar tingkat atas (Home, Movies, TV, Football, Settings) menambah
+ * Tinggi tab bawah yang melayang. Layar tingkat atas (Home, Live TV, Search, Settings) menambah
  * ini ke padding bawah daftarnya, soalnya tab bawah sekarang MENUMPUK di atas konten (bukan lagi
  * mengambil jatah layout), supaya konten bisa lewat di belakang kaca.
  */

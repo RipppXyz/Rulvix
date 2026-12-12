@@ -132,12 +132,12 @@ private fun SearchScreen(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .fillMaxSize()
+            .padding(bottom = com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding.current)
     ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(start = zedMoviesTheme.spacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            com.zobaer53.zedmovies.ui.smallcomponent.zedMoviesBackButton(onClick = onBackClick)
             SearchTextField(
                 modifier = Modifier.weight(1f),
                 query = uiState.query,

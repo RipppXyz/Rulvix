@@ -21,16 +21,16 @@ private val LightTextPrimary = Color(0xFF1F1213)
 private val LightTextPrimaryVariant = Color(0xFF3A2628)
 private val LightTextSecondary = Color(0xFF6B5658)
 
-private val DarkPrimary = Color(0xFF0A0505)
-private val DarkPrimaryVariant = Color(0xFF1A0E0F)
-private val DarkAccent = Color(0xFFFF3B3B)
-private val DarkAccentContainer = Color(0xFF3D0B10)
+private val DarkPrimary = Color(0xFF000000)
+private val DarkPrimaryVariant = Color(0xFF262626)
+private val DarkAccent = Color(0xFFE50914)
+private val DarkAccentContainer = Color(0xFF3A3A3A)
 private val DarkSecondary = Color(0xFFFFB27A)
 private val DarkSecondaryVariant = Color(0xFFFFB020)
 private val DarkError = Color(0xFFFFB4A8)
-private val DarkTextPrimary = Color(0xFFFFF4F3)
-private val DarkTextPrimaryVariant = Color(0xFFF2E1E0)
-private val DarkTextSecondary = Color(0xFFB9A3A3)
+private val DarkTextPrimary = Color(0xFFFFFFFF)
+private val DarkTextPrimaryVariant = Color(0xFFE5E5E5)
+private val DarkTextSecondary = Color(0xFFB3B3B3)
 
 /** Behind chips drawn on posters and backdrops, whatever the theme. */
 private val MediaScrim = Color(0x99000000)
@@ -110,12 +110,12 @@ private const val LocalzedMoviesColorsErrorMessage = "No zedMoviesColors provide
 /** Mode AMOLED: latar hitam pekat (piksel mati di layar AMOLED), kartu sedikit di atas hitam. */
 internal val AmoledColorScheme = darkColorScheme(
     primary = Color.Black,
-    secondary = Color(0xFF0E0808),
+    secondary = Color(0xFF141414),
     background = Color.Black,
     surface = Color.Black
 )
 
 internal val AmoledzedMoviesColors get() = DarkzedMoviesColors.copy(
     primary = Color.Black,
-    primaryVariant = Color(0xFF0E0808)
+    primaryVariant = Color(0xFF141414)
 )

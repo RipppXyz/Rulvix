@@ -60,7 +60,7 @@ private data class Slide(@DrawableRes val icon: Int, @StringRes val title: Int, 
 private val Slides = listOf(
     Slide(R.drawable.ic_film, R.string.onb1_title, R.string.onb1_body),
     Slide(R.drawable.ic_tv, R.string.onb2_title, R.string.onb2_body),
-    Slide(R.drawable.ic_football, R.string.onb3_title, R.string.onb3_body)
+    Slide(R.drawable.ic_tv, R.string.onb3_title, R.string.onb3_body)
 )
 
 @Composable

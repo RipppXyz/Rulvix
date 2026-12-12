@@ -38,11 +38,15 @@ internal fun DetailsRoute(
     onSetSystemBarsColorTransparent: () -> Unit,
     onResetSystemBarsColor: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DetailsViewModel = hiltViewModel()
+    viewModel: DetailsViewModel = hiltViewModel(),
+    extrasViewModel: DetailsExtrasViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val extras by extrasViewModel.state.collectAsStateWithLifecycle()
     DetailsScreen(
         uiState = uiState,
+        extras = extras,
+        onSelectSeason = extrasViewModel::selectSeason,
         onShowMessage = onShowMessage,
         onRefresh = { viewModel.onEvent(DetailsEvent.Refresh) },
         onBackButtonClick = onBackButtonClick,
@@ -53,16 +57,13 @@ internal fun DetailsRoute(
         onUserMessageDismiss = { viewModel.onEvent(DetailsEvent.ClearUserMessage) },
         modifier = modifier
     )
-
-    DisposableEffect(onSetSystemBarsColorTransparent, onResetSystemBarsColor) {
-        onSetSystemBarsColorTransparent()
-        onDispose { onResetSystemBarsColor() }
-    }
 }
 
 @Composable
 private fun DetailsScreen(
     uiState: DetailsUiState,
+    extras: DetailsExtrasState,
+    onSelectSeason: (Int) -> Unit,
     onShowMessage: (String) -> Unit,
     onRefresh: () -> Unit,
     onBackButtonClick: () -> Unit,
@@ -100,6 +101,8 @@ private fun DetailsScreen(
         //else {
             DetailsContent(
                 uiState = uiState,
+                extras = extras,
+                onSelectSeason = onSelectSeason,
                 onBackButtonClick = onBackButtonClick,
                 onWishlistMovieClick = onWishlistMovieClick,
                 onWishlistTvShowClick = onWishlistTvShowClick
@@ -111,6 +114,8 @@ private fun DetailsScreen(
 @Composable
 private fun DetailsContent(
     uiState: DetailsUiState,
+    extras: DetailsExtrasState,
+    onSelectSeason: (Int) -> Unit,
     onBackButtonClick: () -> Unit,
     onWishlistMovieClick: () -> Unit,
     onWishlistTvShowClick: () -> Unit,
@@ -127,6 +132,7 @@ private fun DetailsContent(
                 } else {
                     MovieDetailsItem(
                         movieDetails = uiState.movie,
+                        extras = extras,
                         onBackButtonClick = onBackButtonClick,
                         onWishlistButtonClick = onWishlistMovieClick
                     )
@@ -143,6 +149,8 @@ private fun DetailsContent(
                     TvShowDetailsItem(
                         tvShowDetails = uiState.tvShow,
                         lastWatchedEpisode = uiState.lastWatchedEpisode,
+                        extras = extras,
+                        onSelectSeason = onSelectSeason,
                         onBackButtonClick = onBackButtonClick,
                         onWishlistButtonClick = onWishlistTvShowClick
                     )

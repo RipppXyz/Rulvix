@@ -39,10 +39,22 @@ import com.zobaer53.zedmovies.ui.component.SectionHeader
 import com.zobaer53.zedmovies.ui.component.SmallPosterCard
 import com.zobaer53.zedmovies.ui.component.appear
 import com.zobaer53.zedmovies.ui.component.asPoster
-import com.zobaer53.zedmovies.ui.component.redGlow
+import com.zobaer53.zedmovies.ui.component.LocalOpenWishlist
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesSwipeRefresh
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 import com.zobaer53.zedmovies.ui.home.component.HomeBanner
+import com.zobaer53.zedmovies.ui.home.component.NetflixChip
+import com.zobaer53.zedmovies.ui.home.component.NetflixPosterRow
+import com.zobaer53.zedmovies.ui.home.component.NetflixRowTitle
+import com.zobaer53.zedmovies.ui.component.MovieGenreChips
+import com.zobaer53.zedmovies.ui.component.TvShowGenreChips
+import com.zobaer53.zedmovies.ui.component.GenreChip
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import com.zobaer53.zedmovies.ui.home.component.HomeBannerViewModel
 
 /** What the "See all" buttons open: the list type plus which kind of titles it shows. */
@@ -88,24 +100,45 @@ private fun HomeScreen(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val trending = uiState.movies[MediaType.Movie.Trending].orEmpty().map { it.asPoster() }
-    val popularMovies = uiState.movies[MediaType.Movie.Popular].orEmpty().map { it.asPoster() }
-    val popularTvShows = uiState.tvShows[MediaType.TvShow.Popular].orEmpty().map { it.asPoster() }
+    fun movies(type: MediaType.Movie) = uiState.movies[type].orEmpty().map { it.asPoster() }
+    fun shows(type: MediaType.TvShow) = uiState.tvShows[type].orEmpty().map { it.asPoster() }
+    val trendingMovies = movies(MediaType.Movie.Trending)
+    val popularMovies = movies(MediaType.Movie.Popular)
+    val topMovies = movies(MediaType.Movie.TopRated)
+    val nowMovies = movies(MediaType.Movie.NowPlaying)
+    val trendingShows = shows(MediaType.TvShow.Trending)
+    val popularShows = shows(MediaType.TvShow.Popular)
+    val topShows = shows(MediaType.TvShow.TopRated)
+    val allMovies = (popularMovies + topMovies + nowMovies + trendingMovies).distinctBy { it.id }
+    val allShows = (popularShows + topShows + trendingShows).distinctBy { it.id }
 
     val bannerViewModel: HomeBannerViewModel = hiltViewModel()
     val context = LocalContext.current
-    // Baru nampil kalau judul + poster sudah ke-load (beberapa detik pertama kali).
     val continueItems = recent.filter { it.title.isNotBlank() }
+    val loading = uiState.isLoading
+    // 0 = semua, 1 = cuma Shows, 2 = cuma Movies (kayak chip "Shows" / "Movies" di Netflix).
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    val showMovies = filter != 1
+    val showShows = filter != 2
+    val openWishlist = LocalOpenWishlist.current
+    val tTrendingNow = stringResource(id = R.string.trending_now)
+    val tTrendingShows = stringResource(id = R.string.trending_shows)
+    val tPopMovies = stringResource(id = R.string.popular_movies)
+    val tPopShows = stringResource(id = R.string.popular_tv_shows)
+    val tTopMovies = stringResource(id = R.string.top_rated_movies)
+    val tTopShows = stringResource(id = R.string.top_rated_shows)
+    val tChipShows = stringResource(id = R.string.chip_shows)
+    val tMovies = stringResource(id = R.string.movies)
+    val tMyList = stringResource(id = R.string.my_list)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .redGlow(zedMoviesTheme.colors.accent)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
     ) {
-        RulvixHeader(onSearchClick = onSearchClick, onBellClick = onBellClick)
+        RulvixHeader(title = stringResource(id = R.string.home), onSearchClick = onSearchClick, onBellClick = onBellClick)
         ZedMoviesSwipeRefresh(
-            isRefreshing = uiState.isLoading,
+            isRefreshing = loading,
             onRefresh = {
                 onRefresh()
                 bannerViewModel.load()
@@ -114,9 +147,31 @@ private fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp + LocalBottomBarPadding.current)
+                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp + LocalBottomBarPadding.current)
             ) {
-                item {
+                item(key = "chips") {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        NetflixChip(
+                            label = tChipShows,
+                            selected = filter == 1,
+                            onClick = { filter = if (filter == 1) 0 else 1 }
+                        )
+                        NetflixChip(
+                            label = tMovies,
+                            selected = filter == 2,
+                            onClick = { filter = if (filter == 2) 0 else 2 }
+                        )
+                        NetflixChip(
+                            label = tMyList,
+                            selected = false,
+                            onClick = openWishlist
+                        )
+                    }
+                }
+                item(key = "banner") {
                     HomeBanner(
                         viewModel = bannerViewModel,
                         onOpen = { if (it.isTv) onTvShowClick(it.id) else onMovieClick(it.id) }
@@ -124,13 +179,8 @@ private fun HomeScreen(
                 }
                 if (continueItems.isNotEmpty()) {
                     item(key = "continue_watching") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            androidx.compose.material3.Text(
-                                text = stringResource(id = R.string.continue_watching),
-                                style = zedMoviesTheme.typography.semiBold.h2,
-                                color = zedMoviesTheme.colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            NetflixRowTitle(title = stringResource(id = R.string.continue_watching))
                             ContinueWatchingRow(
                                 items = continueItems,
                                 onOpen = { entry ->
@@ -146,89 +196,77 @@ private fun HomeScreen(
                         }
                     }
                 }
-                item {
-                    SectionHeader(
-                        title = stringResource(id = R.string.trending_now),
-                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Trending, KindMovie) }
-                    )
+                if (showMovies) {
+                    mediaRow("trend_m", tTrendingNow, trendingMovies, loading, true,
+                        { onSeeAllClick(MediaType.Common.Trending, KindMovie) }, onMovieClick)
                 }
-                item {
-                    PosterRow(isLoading = trending.isEmpty() && uiState.isLoading, itemWidth = 122, aspect = 0.68f) {
-                        itemsIndexed(items = trending.take(10), key = { _, poster -> poster.id }) { index, item ->
-                            RankedPosterCard(
-                                rank = index + 1,
-                                item = item,
-                                onClick = { onMovieClick(item.id) },
-                                modifier = Modifier.appear(index)
-                            )
-                        }
-                    }
+                if (showShows) {
+                    mediaRow("trend_t", tTrendingShows, trendingShows, loading, true,
+                        null, onTvShowClick)
                 }
-                item {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    SectionHeader(
-                        title = stringResource(id = R.string.popular_movies),
-                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Popular, KindMovie) }
-                    )
+                if (showMovies) {
+                    mediaRow("pop_m", tPopMovies, popularMovies, loading, false,
+                        { onSeeAllClick(MediaType.Common.Popular, KindMovie) }, onMovieClick)
                 }
-                item {
-                    SmallRow(
-                        items = popularMovies,
-                        isLoading = uiState.isLoading,
-                        onClick = onMovieClick
-                    )
+                if (showShows) {
+                    mediaRow("pop_t", tPopShows, popularShows, loading, false,
+                        { onSeeAllClick(MediaType.Common.Popular, KindTv) }, onTvShowClick)
                 }
-                item {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    SectionHeader(
-                        title = stringResource(id = R.string.popular_tv_shows),
-                        onSeeAllClick = { onSeeAllClick(MediaType.Common.Popular, KindTv) }
-                    )
+                if (showMovies) {
+                    mediaRow("top_m", tTopMovies, topMovies, loading, false,
+                        { onSeeAllClick(MediaType.Common.TopRated, KindMovie) }, onMovieClick)
                 }
-                item {
-                    SmallRow(
-                        items = popularTvShows,
-                        isLoading = uiState.isLoading,
-                        onClick = onTvShowClick
-                    )
+                if (showShows) {
+                    mediaRow("top_t", tTopShows, topShows, loading, false,
+                        { onSeeAllClick(MediaType.Common.TopRated, KindTv) }, onTvShowClick)
+                }
+                if (showMovies) {
+                    genreRows("gm", MovieGenreChips, allMovies, R.string.row_genre_movies, onMovieClick)
+                }
+                if (showShows) {
+                    genreRows("gt", TvShowGenreChips, allShows, R.string.row_genre_shows, onTvShowClick)
                 }
             }
         }
     }
 }
 
-@Composable
-private fun PosterRow(
-    isLoading: Boolean,
-    itemWidth: Int,
-    aspect: Float,
-    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
+/** Satu baris Netflix: judul + poster. Baris kosong (dan nggak lagi loading) dilewati. */
+private fun LazyListScope.mediaRow(
+    key: String,
+    title: String,
+    items: List<PosterItem>,
+    loading: Boolean,
+    topTen: Boolean,
+    onSeeAll: (() -> Unit)?,
+    onClick: (Int) -> Unit
 ) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    ) {
-        if (isLoading) {
-            items(count = 4) { PosterPlaceholder(width = itemWidth, aspect = aspect) }
-        } else {
-            content()
+    if (items.isEmpty() && !loading) return
+    item(key = key) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NetflixRowTitle(title = title, onSeeAll = onSeeAll)
+            NetflixPosterRow(items = items.take(20), isLoading = loading, topTen = topTen, onClick = onClick)
         }
     }
 }
 
-@Composable
-private fun SmallRow(
-    items: List<PosterItem>,
-    isLoading: Boolean,
+/** Baris per genre ("Action Movies", "Drama Shows", ...) dari judul yang sudah ke-load. */
+private fun LazyListScope.genreRows(
+    keyPrefix: String,
+    chips: List<GenreChip>,
+    pool: List<PosterItem>,
+    @androidx.annotation.StringRes titleFormat: Int,
     onClick: (Int) -> Unit
 ) {
-    PosterRow(isLoading = items.isEmpty() && isLoading, itemWidth = 94, aspect = 0.67f) {
-        itemsIndexed(items = items.take(12), key = { _, poster -> poster.id }) { index, item ->
-            SmallPosterCard(
-                item = item,
-                onClick = { onClick(item.id) },
-                modifier = Modifier.appear(index)
-            )
+    chips.drop(1).forEachIndexed { index, chip ->
+        val matches = pool.filter { p -> p.genres.any { it.nameResourceId in chip.genreIds } }
+        if (matches.size >= 5) {
+            item(key = "$keyPrefix$index") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NetflixRowTitle(title = stringResource(id = titleFormat, stringResource(id = chip.label)))
+                    NetflixPosterRow(items = matches.take(20), isLoading = false, topTen = false, onClick = onClick)
+                }
+            }
         }
     }
 }

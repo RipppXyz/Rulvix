@@ -64,7 +64,7 @@ internal fun ContinueWatchingRow(
 
 @Composable
 private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onRemove: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = Modifier
             .width(110.dp)

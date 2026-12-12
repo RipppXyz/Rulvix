@@ -47,13 +47,7 @@ object RulvixConfig {
         PlaylistSource("https://raw.githubusercontent.com/yosefadi/iptv_playlist/master/iptv.m3u"),
         // Kategori olahraga dari iptv-org (channel gratis/publik dari seluruh dunia, grupnya "Sports").
         // Yang kode negaranya jelas luar (US, UK, India, dll) tetap dibuang filter bawaan parser.
-        PlaylistSource("https://iptv-org.github.io/iptv/categories/sports.m3u", keepForeign = true),
-        // Tab Football: playlist channel GRATIS/legal dari seluruh dunia, disaring cuma yang olahraga.
-        // Free-TV/IPTV = daftar channel free-to-air resmi per negara; mjh.nz = channel FAST gratis
-        // (Pluto TV, Samsung TV Plus). Alamatnya belum dites dari sini; yang gagal diunduh dilewati otomatis.
-        PlaylistSource("https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8", keepForeign = true, sportsOnly = true),
-        PlaylistSource("https://i.mjh.nz/PlutoTV/all.m3u8", keepForeign = true, sportsOnly = true),
-        PlaylistSource("https://i.mjh.nz/SamsungTVPlus/all.m3u8", keepForeign = true, sportsOnly = true)
+        PlaylistSource("https://iptv-org.github.io/iptv/categories/sports.m3u", keepForeign = true)
     )
 
     /**

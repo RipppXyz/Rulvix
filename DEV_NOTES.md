@@ -179,3 +179,10 @@ Biar kerja bareng gak salah jalan. Baca sebelum ngubah apa-apa.
 - Akar bug "kapsul merah setengah" + lensa kaca geser: Box lensa pakai `size(w, 94dp)` padahal induknya cuma 66dp, jadi ukurannya dipotong induk. Sekarang dibungkus `wrapContentSize(TopStart, unbounded = true)`.
 - Pil kaca: bayangan `shadow` dimatiin di mode kaca (tembus ke isi kaca bikin gelap), blur 26 -> 3 (Android 13+) / 8 (cadangan).
 - Shader `GlassFx.kt` ditulis ulang: bezel refraksi berbasis jarak ke tepi (bisa melipat), dispersi warna, garis pantulan + pita lembut di tepi, tint tipis. Belum pernah dijalankan; kalau crash cek AGSL / `ZedMoviesBottomBar.kt`.
+
+## v43 (tampilan ala Netflix)
+- Tab bawah = Home, Live TV, Search, Settings (`TopLevelDestination`). Movies/TV Shows/Football dihapus dari navigasi; Search & Live jadi tab (nambah `LocalBottomBarPadding`). `ui/movies` dan `ui/tvshows` masih ada di kode tapi nggak dipasang di NavHost.
+- Home gabung film+serial (`HomeScreen.kt`, `home/component/NetflixRows.kt`): chip Shows/Movies/My List, baris trending/popular/top rated + baris per genre dari data yang sudah ke-load. `HomeViewModel` sekarang ngeload Movie Trending/Popular/TopRated/NowPlaying dan TV Trending/Popular/TopRated.
+- Detail (`details/components/Details.kt`): trailer YouTube inline muted (`InlineTrailer` di Trailer.kt), Play putih, tab Episodes/More Like This/Cast. Data episode + rekomendasi dari `DetailsExtrasViewModel` (endpoint baru `tv/{id}/season/{n}` dan `.../recommendations` di `TvShowService`/`MovieService`). TV show NGGAK lagi lompat ke halaman series; episode dibuka langsung lewat `WebViewActivity` extras `season` + `episode`.
+- Tema gelap diganti palet Netflix (hitam pekat, abu #262626, merah #E50914).
+- Belum dikompilasi (cuma cek kurung). Kalau gagal build, curiganya: `Trailer.kt` (API YouTubePlayer mute/unMute/IFramePlayerOptions), `Details.kt`, `NetflixRows.kt`.

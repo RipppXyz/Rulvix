@@ -41,7 +41,6 @@ Rulvix+ (package name stays `com.stream.rulvix`) is a fork of [NoFlix](https://g
 - Two languages: English and Indonesian (follows the phone language, or pick one in Settings).
 - Telegram-style floating bottom bar, a details page with a big Play button, AMOLED black mode, onboarding, and release reminders.
 - Liquid glass mode (Settings, off by default): clear glass surfaces and a bottom bar that magnifies like a lens when you press and drag.
-- Football tab: free sports channels from around the world, dead channels hidden automatically.
 - TV shows open straight on the episode list and resume from the last position.
 - Built-in ad blocker.
 - In-app updates: the app tells you when a new version is out.

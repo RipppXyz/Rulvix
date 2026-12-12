@@ -22,6 +22,7 @@ import com.zobaer53.zedmovies.data.network.util.Constants.Path.SEARCH_MOVIE
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.TOP_RATED_MOVIE
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.TRENDING_MOVIE
 import com.zobaer53.zedmovies.data.network.util.Constants.Path.UPCOMING_MOVIE
+import com.zobaer53.zedmovies.data.network.model.extras.NetworkMiniPage
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -87,4 +88,11 @@ interface MovieService {
         @Query(PAGE) page: Int = DEFAULT_PAGE,
         @Query(Discover.PRIMARY_RELEASE_YEAR) primaryReleaseYear: Int? = null
     ): ZedMoviesResult<MovieResponseDto>
+
+    /** Film lain yang mirip, buat tab "More Like This". */
+    @GET("movie/{id}/recommendations")
+    suspend fun getRecommendations(
+        @Path("id") id: Int,
+        @Query(LANGUAGE) language: String
+    ): ZedMoviesResult<NetworkMiniPage>
 }

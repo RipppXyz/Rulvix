@@ -71,7 +71,7 @@ internal fun LiveChannelsRoute(
         topBar = {
             zedMoviesTopAppBar(
                 titleResourceId = R.string.live_tv_channels,
-                navigationIcon = { zedMoviesBackButton(onClick = onBackButtonClick) }
+                navigationIcon = {}
             )
         }
     ) { innerPadding ->

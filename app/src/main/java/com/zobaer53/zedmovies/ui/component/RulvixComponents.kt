@@ -136,32 +136,43 @@ private const val StaggerMillis = 45L
 /** Dipasang NavHost: buka halaman Wish list. Dibaca header di semua tab (ikon love di samping lonceng). */
 val LocalOpenWishlist = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Dipasang NavHost: buka halaman detail judul lain (dipakai tab "More Like This" di halaman detail). */
+val LocalMediaClick =
+    androidx.compose.runtime.staticCompositionLocalOf<(com.zobaer53.zedmovies.data.model.MediaType.Details) -> Unit> { {} }
+
+/** Header ala Netflix: logo di kiri, judul halaman tebal, lalu ikon My List (love) dan lonceng. */
 @Composable
 fun RulvixHeader(
     onSearchClick: () -> Unit,
     onBellClick: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "",
     badgeViewModel: ReleaseBadgeViewModel = hiltViewModel()
 ) {
     val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
-    Column(modifier = modifier.padding(horizontal = 16.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.rulvix_logo),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.rulvix_logo),
+            contentDescription = null,
+            modifier = Modifier.size(34.dp)
+        )
+        if (title.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = title,
+                style = zedMoviesTheme.typography.semiBold.h1,
+                color = zedMoviesTheme.colors.textPrimary,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.weight(1f))
-            HeartButton(onClick = LocalOpenWishlist.current)
-            BellButton(hasUnread = hasUnread, onClick = onBellClick)
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        SearchPill(onClick = onSearchClick)
+        Spacer(modifier = Modifier.weight(1f))
+        HeartButton(onClick = LocalOpenWishlist.current)
+        BellButton(hasUnread = hasUnread, onClick = onBellClick)
     }
 }
 

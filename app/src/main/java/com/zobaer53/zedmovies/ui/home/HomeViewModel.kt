@@ -92,12 +92,16 @@ class HomeViewModel @Inject constructor(
     private fun loadContent() {
         val movieMediaTypes = listOf(
             MediaType.Movie.Trending,
-            MediaType.Movie.Popular
+            MediaType.Movie.Popular,
+            MediaType.Movie.TopRated,
+            MediaType.Movie.NowPlaying
         )
         movieMediaTypes.forEach(::loadMovies)
 
         val tvShowMediaTypes = listOf(
-            MediaType.TvShow.Popular
+            MediaType.TvShow.Trending,
+            MediaType.TvShow.Popular,
+            MediaType.TvShow.TopRated
         )
         tvShowMediaTypes.forEach(::loadTvShows)
     }

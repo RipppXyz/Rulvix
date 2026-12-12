@@ -9,6 +9,7 @@ import com.zobaer53.zedmovies.domain.model.LastWatchedEpisodeModel
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.NoTvShowRuntimeValue
 import com.zobaer53.zedmovies.ui.smallcomponent.mapper.asNames
 import com.zobaer53.zedmovies.R
+import com.zobaer53.zedmovies.ui.details.DetailsExtrasState
 import kotlin.math.ceil
 
 @Suppress("ReusedModifierInstance")
@@ -18,7 +19,9 @@ internal fun TvShowDetailsItem(
     lastWatchedEpisode: LastWatchedEpisodeModel?,
     onBackButtonClick: () -> Unit,
     onWishlistButtonClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    extras: DetailsExtrasState = DetailsExtrasState(),
+    onSelectSeason: (Int) -> Unit = {}
 ) {
     with(tvShowDetails) {
         DetailsItem(
@@ -28,6 +31,12 @@ internal fun TvShowDetailsItem(
             title = name,
             overview = overview,
             posterPath = posterPath,
+            backdropPath = backdropPath,
+            numberOfSeasons = numberOfSeasons,
+            extras = extras,
+            onSelectSeason = onSelectSeason,
+            resumeSeason = lastWatchedEpisode?.season,
+            resumeEpisode = lastWatchedEpisode?.episode,
             releaseDate = firstAirDate,
             runtime = if (episodeRunTime == NoTvShowRuntimeValue) {
                 stringResource(id = R.string.no_runtime)

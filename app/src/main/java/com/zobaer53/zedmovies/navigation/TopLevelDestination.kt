@@ -1,15 +1,14 @@
-
 package com.zobaer53.zedmovies.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.zobaer53.zedmovies.R
 import com.zobaer53.zedmovies.ui.home.navigation.HomeDestination
-import com.zobaer53.zedmovies.ui.movies.navigation.MoviesDestination
+import com.zobaer53.zedmovies.ui.live.navigation.LiveDestination
+import com.zobaer53.zedmovies.ui.search.navigation.SearchDestination
 import com.zobaer53.zedmovies.ui.settings.navigation.SettingsDestination
-import com.zobaer53.zedmovies.ui.tvshows.navigation.TvShowsDestination
-import com.zobaer53.zedmovies.ui.football.FootballDestination
 
+/** Tab bawah ala Netflix: Home (film + serial jadi satu), Live TV, Search, Settings. */
 enum class TopLevelDestination(
     override val route: String,
     override val destination: String,
@@ -22,23 +21,17 @@ enum class TopLevelDestination(
         iconResourceId = R.drawable.ic_home,
         textResourceId = R.string.home
     ),
-    Movies(
-        route = MoviesDestination.route,
-        destination = MoviesDestination.destination,
-        iconResourceId = R.drawable.ic_film,
-        textResourceId = R.string.movies
-    ),
-    TvShows(
-        route = TvShowsDestination.route,
-        destination = TvShowsDestination.destination,
+    Live(
+        route = LiveDestination.route,
+        destination = LiveDestination.destination,
         iconResourceId = R.drawable.ic_tv,
-        textResourceId = R.string.tv_shows
+        textResourceId = R.string.nav_live
     ),
-    Football(
-        route = FootballDestination.route,
-        destination = FootballDestination.destination,
-        iconResourceId = R.drawable.ic_football,
-        textResourceId = R.string.football
+    Search(
+        route = SearchDestination.route,
+        destination = SearchDestination.destination,
+        iconResourceId = R.drawable.ic_search,
+        textResourceId = R.string.nav_search
     ),
     Settings(
         route = SettingsDestination.route,
