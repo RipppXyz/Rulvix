@@ -22,7 +22,7 @@
     <string name="upcoming_movies">Upcoming movies</string>
     <string name="discover">Discover</string>
     <string name="trending">Trending</string>
-    <string name="search_placeholder">search place holder</string>
+    <string name="search_placeholder">Search shows, movies…</string>
     <string name="clear">Clear</string>
     <string name="no_movie_wishlist">Wish list is empty</string>
     <string name="no_tv_show_wishlist">Wishlist is empty</string>

@@ -334,4 +334,7 @@
     <plurals name="seasons_count">
         <item quantity="other">%d Season</item>
     </plurals>
+    <string name="search_placeholder">Cari serial, film…</string>
+    <string name="search_recommendations">Rekomendasi Serial TV &amp; Film</string>
+    <string name="search_top_results">Hasil Teratas</string>
 </resources>

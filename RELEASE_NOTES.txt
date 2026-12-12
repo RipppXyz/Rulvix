@@ -1,8 +1,7 @@
-Tampilan baru ala Netflix: latar hitam, header dan tab bawah baru.
-Film dan serial digabung di Home, ada chip Shows dan Movies.
-Tab bawah sekarang: Home, Live TV, Search, Settings.
-Halaman detail baru: trailer nyatu di atas (jalan tanpa suara), tombol Play besar.
-Serial punya daftar episode per season, tap episode langsung diputar.
-Ada tab Mirip Ini dan Pemeran di halaman detail.
-Football dihapus.
-Liquid glass tetap ada (nyalakan di Settings).
+Liquid glass: latar tab bawah sekarang abu tembus pandang, bukan hitam.
+Bahasa bawaan sekarang Inggris (bisa diganti di Settings).
+Pencarian dirapikan: kolom cari polos ala Netflix dan daftar judul lebih lega.
+Tab bawah nggak ikut naik lagi pas keyboard muncul, ketutup keyboard seperti Netflix.
+Lanjut nonton dibuat ala Netflix: tombol play di tengah poster, tombol info dan titik tiga.
+Tab bawah: ikon yang aktif merah lagi, liquid glass juga ngikutin merah pas digeser.
+Trailer di halaman detail dirapikan: judul dan logo YouTube disembunyikan.

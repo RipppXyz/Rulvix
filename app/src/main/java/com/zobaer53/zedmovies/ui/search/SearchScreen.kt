@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,34 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.paging.LoadState
+import com.zobaer53.zedmovies.ui.component.PosterItem
+import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage
+import com.zobaer53.zedmovies.ui.designsystem.component.zedMoviesCircularProgressIndicator
+import com.zobaer53.zedmovies.ui.home.component.NetflixPoster
+import com.zobaer53.zedmovies.ui.home.component.NetflixRowTitle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -115,6 +144,8 @@ private fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
     var isFiltersSheetOpen by rememberSaveable { mutableStateOf(false) }
+    // True setelah tombol cari di keyboard ditekan: hasil tampil sebagai baris poster (ala Netflix).
+    var submitted by rememberSaveable { mutableStateOf(false) }
     val activeFilters = uiState.filters.activeFilters
     if (isFiltersSheetOpen) {
         FiltersSheet(
@@ -132,20 +163,26 @@ private fun SearchScreen(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .fillMaxSize()
-            .padding(bottom = com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding.current)
-    ) {
-        androidx.compose.foundation.layout.Row(
-            modifier = Modifier.padding(start = zedMoviesTheme.spacing.medium),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SearchTextField(
-                modifier = Modifier.weight(1f),
-                query = uiState.query,
-                onQueryChange = onQueryChange,
-                activeFilterCount = activeFilters.size,
-                onFiltersClick = { isFiltersSheetOpen = true }
+            // Keyboard muncul: navbar ketutup keyboard (ala Netflix), jadi jatah navbar dibuang.
+            .padding(
+                bottom = if (WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0) {
+                    0.dp
+                } else {
+                    com.zobaer53.zedmovies.ui.component.LocalBottomBarPadding.current
+                }
             )
-        }
+    ) {
+        SearchTextField(
+            modifier = Modifier.fillMaxWidth(),
+            query = uiState.query,
+            onQueryChange = {
+                submitted = false
+                onQueryChange(it)
+            },
+            onSubmit = { submitted = true },
+            activeFilterCount = activeFilters.size,
+            onFiltersClick = { isFiltersSheetOpen = true }
+        )
         AnimatedVisibility(visible = activeFilters.isNotEmpty()) {
             Column(modifier = Modifier.padding(bottom = zedMoviesTheme.spacing.small)) {
                 ActiveFiltersRow(
@@ -174,7 +211,8 @@ private fun SearchScreen(
                         onClearFilters = onResetFilters,
                         unmatchableGenres = uiState.unmatchableMovieGenres
                     )
-                } else {
+                } else if (uiState.query.isBlank()) {
+                    // Cuma filter (tanpa kata kunci): daftar hasil filter seperti biasa.
                     SearchResultsContainer(
                         movies = searchMovies,
                         tvShows = searchTvShows,
@@ -183,14 +221,30 @@ private fun SearchScreen(
                         showMovies = !noMovies,
                         showTvShows = !noTv,
                         emptyContent = {
+                            NoFilterResults(
+                                modifier = Modifier.fillParentMaxSize(),
+                                onClearFilters = onResetFilters
+                            )
+                        }
+                    )
+                } else {
+                    NetflixSearchResults(
+                        movies = searchMovies,
+                        tvShows = searchTvShows,
+                        showMovies = !noMovies,
+                        showTvShows = !noTv,
+                        submitted = submitted,
+                        onMovieClick = onMovieClick,
+                        onTvShowClick = onTvShowClick,
+                        emptyContent = {
                             if (isFiltered) {
                                 NoFilterResults(
-                                    modifier = Modifier.fillParentMaxSize(),
+                                    modifier = Modifier.fillMaxSize(),
                                     onClearFilters = onResetFilters
                                 )
                             } else {
                                 zedMoviesMessage(
-                                    modifier = Modifier.fillParentMaxSize(),
+                                    modifier = Modifier.fillMaxSize(),
                                     messageResourceId = R.string.search_no_results,
                                     imageResourceId = R.drawable.no_search_results
                                 )
@@ -203,106 +257,289 @@ private fun SearchScreen(
                     isRefreshing = uiState.isLoading,
                     onRefresh = onRefresh
                 ) {
-                    if (uiState.error != null) {
+                    val recommendations = remember(uiState.movies, uiState.tvShows) {
+                        recommendationHits(uiState.movies, uiState.tvShows)
+                    }
+                    if (uiState.error != null && recommendations.isEmpty()) {
                         zedMoviesCenteredError(
                             errorMessage = uiState.error.asUserMessage(),
                             onRetry = onRetry,
                             shouldShowOfflineMode = uiState.isOfflineModeAvailable,
                             onOfflineModeClick = onOfflineModeClick
                         )
+                    } else if (recommendations.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            zedMoviesCircularProgressIndicator()
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = zedMoviesTheme.spacing.extraMedium)
+                        ) {
+                            item(key = "recommendations_title") {
+                                NetflixRowTitle(title = stringResource(id = R.string.search_recommendations))
+                            }
+                            items(recommendations, key = { it.key }) { hit ->
+                                HitListRow(hit = hit, onClick = { openHit(hit, onMovieClick, onTvShowClick) })
+                            }
+                        }
                     }
-                  //   else {
-
-                    //if (uiState.error != null) {
-                        /*  zedMoviesCenteredError(
-                              errorMessage = uiState.error.asUserMessage(),
-                              onRetry = onRetry,
-                              shouldShowOfflineMode = uiState.isOfflineModeAvailable,
-                              onOfflineModeClick = onOfflineModeClick
-                          )*/
-                        if(uiState.movies.containsKey(MediaType.Movie.Discover)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "--- Dis")
-                        }else if(uiState.movies.containsKey(MediaType.Movie.TopRated)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "--- top")
-                        }
-                        else if(uiState.movies.containsKey(MediaType.Movie.NowPlaying)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "---- now playing")
-
-                        }else if(uiState.movies.containsKey(MediaType.Movie.Upcoming)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "--- upcomig")
-
-                        }else if(uiState.movies.containsKey(MediaType.Movie.Popular)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "--- popular")
-
-                        }else if(uiState.movies.containsKey(MediaType.Movie.Trending)){
-                            Log.i("error1","ui state error msg ${uiState.error?.message} " +
-                                    " asUserMessage ${uiState.error?.asUserMessage()} " +
-                                    " localizedMessage ${uiState.error?.cause}" +
-                                    "---- trending")
-                        }
-                   // }
-                        SuggestionsContent(
-                            movies = uiState.movies,
-                            tvShows = uiState.tvShows,
-                            onSeeAllClick = onSeeAllClick,
-                            onMovieClick = onMovieClick,
-                            onTvShowClick = onTvShowClick
-                        )
-                   // }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
+/** Satu judul (film atau serial) di daftar pencarian. */
+private data class Hit(
+    val id: Int,
+    val title: String,
+    val image: String?,
+    val poster: String?,
+    val isTv: Boolean
+) {
+    val key: String get() = (if (isTv) "t" else "m") + id
+}
+
+private fun Movie.toHit() = Hit(id, title, backdropPath ?: posterPath, posterPath, false)
+
+private fun TvShow.toHit() = Hit(id, name, backdropPath ?: posterPath, posterPath, true)
+
+private fun openHit(hit: Hit, onMovieClick: (Int) -> Unit, onTvShowClick: (Int) -> Unit) {
+    if (hit.isTv) onTvShowClick(hit.id) else onMovieClick(hit.id)
+}
+
+/** Selang-seling film dan serial supaya daftar campur. */
+private fun interleave(first: List<Hit>, second: List<Hit>): List<Hit> {
+    val out = ArrayList<Hit>(first.size + second.size)
+    for (i in 0 until maxOf(first.size, second.size)) {
+        if (i < first.size) out += first[i]
+        if (i < second.size) out += second[i]
+    }
+    return out.distinctBy { it.key }
+}
+
+/** Rekomendasi sebelum mengetik: yang lagi tren dulu, lalu jelajahi. */
+private fun recommendationHits(
+    movies: Map<MediaType.Movie, List<Movie>>,
+    tvShows: Map<MediaType.TvShow, List<TvShow>>
+): List<Hit> {
+    val trending = interleave(
+        movies[MediaType.Movie.Trending].orEmpty().map { it.toHit() },
+        tvShows[MediaType.TvShow.Trending].orEmpty().map { it.toHit() }
+    )
+    val discover = interleave(
+        movies[MediaType.Movie.Discover].orEmpty().map { it.toHit() },
+        tvShows[MediaType.TvShow.Discover].orEmpty().map { it.toHit() }
+    )
+    return (trending + discover).distinctBy { it.key }.take(30)
+}
+
+/**
+ * Hasil pencarian ala Netflix. Selama mengetik: daftar judul (gambar landscape, judul, tombol play).
+ * Setelah tombol cari ditekan ([submitted]): baris poster (Hasil Teratas, Film, Serial TV).
+ */
+@Composable
+private fun NetflixSearchResults(
+    movies: LazyPagingItems<Movie>,
+    tvShows: LazyPagingItems<TvShow>,
+    showMovies: Boolean,
+    showTvShows: Boolean,
+    submitted: Boolean,
+    onMovieClick: (Int) -> Unit,
+    onTvShowClick: (Int) -> Unit,
+    emptyContent: @Composable () -> Unit
+) {
+    val movieHits = if (showMovies) {
+        movies.itemSnapshotList.filterNotNull().map { it.toHit() }.distinctBy { it.key }
+    } else {
+        emptyList()
+    }
+    val tvHits = if (showTvShows) {
+        tvShows.itemSnapshotList.filterNotNull().map { it.toHit() }.distinctBy { it.key }
+    } else {
+        emptyList()
+    }
+    val loading = (showMovies && movies.loadState.refresh is LoadState.Loading) ||
+        (showTvShows && tvShows.loadState.refresh is LoadState.Loading)
+    val all = interleave(movieHits, tvHits)
+    when {
+        all.isEmpty() && loading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            zedMoviesCircularProgressIndicator()
+        }
+        all.isEmpty() -> emptyContent()
+        submitted -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.small),
+            contentPadding = PaddingValues(bottom = zedMoviesTheme.spacing.extraMedium)
+        ) {
+            item(key = "top") {
+                HitPosterRow(
+                    title = stringResource(id = R.string.search_top_results),
+                    hits = all.take(20),
+                    onClick = { openHit(it, onMovieClick, onTvShowClick) }
+                )
+            }
+            if (movieHits.isNotEmpty()) {
+                item(key = "movies") {
+                    HitPosterRow(
+                        title = stringResource(id = R.string.movies),
+                        hits = movieHits,
+                        onClick = { openHit(it, onMovieClick, onTvShowClick) }
+                    )
+                }
+            }
+            if (tvHits.isNotEmpty()) {
+                item(key = "tv") {
+                    HitPosterRow(
+                        title = stringResource(id = R.string.tv_shows),
+                        hits = tvHits,
+                        onClick = { openHit(it, onMovieClick, onTvShowClick) }
+                    )
+                }
+            }
+        }
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = zedMoviesTheme.spacing.extraMedium)
+        ) {
+            items(all.take(30), key = { it.key }) { hit ->
+                HitListRow(hit = hit, onClick = { openHit(hit, onMovieClick, onTvShowClick) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun HitPosterRow(title: String, hits: List<Hit>, onClick: (Hit) -> Unit) {
+    Column {
+        NetflixRowTitle(title = title)
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp)
+        ) {
+            items(hits, key = { it.key }) { hit ->
+                NetflixPoster(
+                    item = PosterItem(
+                        id = hit.id,
+                        title = hit.title,
+                        year = "",
+                        genres = emptyList(),
+                        posterPath = hit.poster
+                    ),
+                    onClick = { onClick(hit) }
+                )
+            }
+        }
+    }
+}
+
+/** Baris daftar: gambar landscape, judul, tombol play bulat di kanan. */
+@Composable
+private fun HitListRow(hit: Hit, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ZedMoviesNetworkImage(
+            modifier = Modifier
+                .width(140.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(4.dp)),
+            model = hit.image,
+            contentDescription = hit.title
+        )
+        Text(
+            text = hit.title,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+            style = zedMoviesTheme.typography.medium.h5.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            color = zedMoviesTheme.colors.textPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_play),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
 @Composable
 private fun SearchTextField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
     activeFilterCount: Int,
     onFiltersClick: () -> Unit,
     modifier: Modifier = Modifier,
     focusManager: FocusManager = LocalFocusManager.current
 ) {
-    zedMoviesTextField(
-        modifier = modifier
-            .padding(
-                start = zedMoviesTheme.spacing.smallMedium,
-                top = zedMoviesTheme.spacing.small,
-                end = zedMoviesTheme.spacing.extraMedium,
-                bottom = zedMoviesTheme.spacing.extraMedium
-            )
-            .fillMaxWidth(),
+    // Bar polos ala Netflix: kotak abu gelap selebar layar, ikon cari di kiri, tanpa garis/sudut bulat.
+    androidx.compose.foundation.text.BasicTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholderResourceId = R.string.search_placeholder,
-        iconResourceId = R.drawable.ic_search,
-        trailingIcon = {
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(
+            color = zedMoviesTheme.colors.textPrimary,
+            fontSize = 16.sp
+        ),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(zedMoviesTheme.colors.accent),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Search
+        ),
+        keyboardActions = KeyboardActions(onSearch = {
+            onSubmit()
+            focusManager.clearFocus()
+        }),
+        decorationBox = { inner ->
             Row(
-                modifier = Modifier.padding(end = zedMoviesTheme.spacing.small),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .background(zedMoviesTheme.colors.primaryVariant)
+                    .padding(start = 14.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AnimatedVisibility(
-                    visible = query.isNotEmpty(),
-                    enter = fadeIn() + scaleIn(),
-                    exit = scaleOut() + fadeOut()
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_search),
+                    contentDescription = stringResource(id = R.string.search_placeholder),
+                    tint = zedMoviesTheme.colors.textSecondary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(id = R.string.search_placeholder),
+                            color = zedMoviesTheme.colors.textSecondary,
+                            fontSize = 16.sp,
+                            maxLines = 1
+                        )
+                    }
+                    inner()
+                }
+                AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
                     zedMoviesIconButton(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(id = R.string.clear),
@@ -311,49 +548,6 @@ private fun SearchTextField(
                 }
                 FiltersButton(activeCount = activeFilterCount, onClick = onFiltersClick)
             }
-        },
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Words,
-            imeAction = ImeAction.Search
-        ),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
+        }
     )
 }
-
-@Composable
-private fun SuggestionsContent(
-    movies: Map<MediaType.Movie, List<Movie>>,
-    tvShows: Map<MediaType.TvShow, List<TvShow>>,
-    onSeeAllClick: (MediaType.Common) -> Unit,
-    onMovieClick: (Int) -> Unit,
-    onTvShowClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(zedMoviesTheme.spacing.extraMedium),
-        contentPadding = PaddingValues(bottom = zedMoviesTheme.spacing.extraMedium)
-    ) {
-        item {
-            MoviesAndTvShowsContainer(
-                titleResourceId = R.string.discover,
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.Discover) },
-                movies = movies[MediaType.Movie.Discover].orEmpty(),
-                tvShows = tvShows[MediaType.TvShow.Discover].orEmpty(),
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
-            )
-        }
-        item {
-            MoviesAndTvShowsContainer(
-                titleResourceId = R.string.trending,
-                onSeeAllClick = { onSeeAllClick(MediaType.Common.Trending) },
-                movies = movies[MediaType.Movie.Trending].orEmpty(),
-                tvShows = tvShows[MediaType.TvShow.Trending].orEmpty(),
-                onMovieClick = onMovieClick,
-                onTvShowClick = onTvShowClick
-            )
-        }
-    }
-}
-

@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.utils.loadOrCueVideo
@@ -95,6 +97,7 @@ internal fun InlineTrailer(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
+            .clipToBounds()
             .background(androidx.compose.ui.graphics.Color.Black)
     ) {
         com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage(
@@ -106,6 +109,10 @@ internal fun InlineTrailer(
             androidx.compose.ui.viewinterop.AndroidView(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.22f
+                        scaleY = 1.22f
+                    }
                     .alpha(if (playing) 1f else 0f),
                 factory = { ctx ->
                     com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView(ctx).apply {
@@ -143,6 +150,9 @@ internal fun InlineTrailer(
                             com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions.Builder(ctx)
                                 .controls(0)
                                 .fullscreen(0)
+                                .rel(0)
+                                .ivLoadPolicy(3)
+                                .ccLoadPolicy(0)
                                 .build()
                         )
                     }
@@ -157,6 +167,17 @@ internal fun InlineTrailer(
                         interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
                         onClick = {}
+                    )
+            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 4f)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(androidx.compose.ui.graphics.Color.Transparent, zedMoviesTheme.colors.primary)
+                        )
                     )
             )
             if (playing) {

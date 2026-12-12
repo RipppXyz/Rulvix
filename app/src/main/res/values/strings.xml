@@ -103,7 +103,6 @@
     <string name="upcoming_movies">Upcoming Movies</string>
     <string name="discover">Discover</string>
     <string name="trending">Trending</string>
-    <string name="search_placeholder">search place holder</string>
     <string name="clear">clear</string>
     <string name="no_movie_wishlist">Wish list is empty</string>
     <string name="no_tv_show_wishlist">Wishlist is empty</string>
@@ -347,4 +346,7 @@
         <item quantity="one">%d Season</item>
         <item quantity="other">%d Seasons</item>
     </plurals>
+    <string name="search_placeholder">Search shows, movies…</string>
+    <string name="search_recommendations">Recommended TV Shows &amp; Movies</string>
+    <string name="search_top_results">Top Results</string>
 </resources>

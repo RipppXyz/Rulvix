@@ -1,15 +1,17 @@
 package com.zobaer53.zedmovies.ui.home.component
 
-import com.zobaer53.zedmovies.ui.component.liquidGlass
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,18 +19,22 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zobaer53.zedmovies.R
@@ -37,85 +43,136 @@ import com.zobaer53.zedmovies.ui.component.pressScale
 import com.zobaer53.zedmovies.ui.designsystem.component.ZedMoviesNetworkImage
 import com.zobaer53.zedmovies.ui.designsystem.theme.zedMoviesTheme
 
+private val CardWidth = 110.dp
+
 /**
- * Baris "Lanjut nonton" di home: judul yang terakhir dibuka di pemutar, terbaru di kiri.
- * Ketuk = buka lagi di pemutar (serial: daftar episode di musim terakhir). Tanda silang kecil di
- * pojok kanan atas = hapus dari daftar.
+ * Baris "Lanjut nonton" ala Netflix: poster dengan tombol play di tengah, garis progres di bawahnya,
+ * lalu tombol info (i) dan titik tiga (hapus dari daftar). Ketuk poster = buka lagi di pemutar,
+ * (i) = halaman detail. Posisi menit film tidak dicatat, jadi garis progres cuma jalurnya (kosong).
  */
 @Composable
 internal fun ContinueWatchingRow(
     items: List<RecentEntry>,
     onOpen: (RecentEntry) -> Unit,
+    onInfo: (RecentEntry) -> Unit,
     onRemove: (RecentEntry) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp)
     ) {
         items(items, key = { (if (it.isTv) "t" else "m") + it.id }) { entry ->
             Box(modifier = Modifier.animateItem()) {
-                ContinueCard(entry = entry, onOpen = { onOpen(entry) }, onRemove = { onRemove(entry) })
+                ContinueCard(
+                    entry = entry,
+                    onOpen = { onOpen(entry) },
+                    onInfo = { onInfo(entry) },
+                    onRemove = { onRemove(entry) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun ContinueCard(entry: RecentEntry, onOpen: () -> Unit, onInfo: () -> Unit, onRemove: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
-    Box(
+    Column(
         modifier = Modifier
-            .width(110.dp)
-            .aspectRatio(0.67f)
-            .pressScale(onOpen)
+            .width(CardWidth)
             .clip(shape)
             .background(zedMoviesTheme.colors.primaryVariant)
-            .liquidGlass(shape)
     ) {
-        ZedMoviesNetworkImage(
-            modifier = Modifier.fillMaxSize(),
-            model = entry.poster,
-            contentDescription = entry.title
-        )
         Box(
             modifier = Modifier
-                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f))))
-                .padding(start = 8.dp, end = 8.dp, top = 26.dp, bottom = 8.dp)
+                .aspectRatio(0.714f)
+                .pressScale(onOpen),
+            contentAlignment = Alignment.Center
         ) {
-            Column {
-                Text(
-                    text = entry.title,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (entry.isTv) stringResource(R.string.label_tv) else stringResource(R.string.label_movie),
-                    color = zedMoviesTheme.colors.accent,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 2.dp)
+            ZedMoviesNetworkImage(
+                modifier = Modifier.fillMaxSize(),
+                model = entry.poster,
+                contentDescription = entry.title
+            )
+            // Tombol play bulat di tengah poster.
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .border(2.dp, Color.White, CircleShape)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_play),
+                    contentDescription = entry.title,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
-        // Tombol hapus: lingkaran kecil dengan tanda silang dari teks (gak butuh ikon baru).
+        // Jalur progres (abu-abu).
         Box(
-            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(6.dp)
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.62f))
-                .clickable(onClick = onRemove)
+                .padding(start = 6.dp, end = 6.dp, top = 8.dp)
+                .fillMaxWidth()
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.White.copy(alpha = 0.35f))
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
-            Text(text = "\u2715", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            // Tombol info: lingkaran putih dengan huruf "i".
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, Color.White, CircleShape)
+                    .clickable(onClick = onInfo)
+            ) {
+                Text(text = "i", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 10.dp)
+                    .width(1.dp)
+                    .height(22.dp)
+                    .background(Color.White.copy(alpha = 0.3f))
+            )
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable { menuOpen = true }
+                        .padding(vertical = 5.dp)
+                ) {
+                    repeat(3) {
+                        Box(modifier = Modifier.size(4.dp).clip(CircleShape).background(Color.White))
+                    }
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(id = R.string.continue_remove)) },
+                        onClick = {
+                            menuOpen = false
+                            onRemove()
+                        }
+                    )
+                }
+            }
         }
     }
 }

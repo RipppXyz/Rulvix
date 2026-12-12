@@ -7,7 +7,7 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * Pilihan bahasa app: ikut sistem (default), Indonesia, atau Inggris. Disimpan di
+ * Pilihan bahasa app: Inggris (default), Indonesia, atau ikut sistem. Disimpan di
  * SharedPreferences dan dipasang di tiap Activity lewat [wrap] di attachBaseContext.
  * Ganti bahasa = simpan pilihan lalu recreate() activity yang lagi tampil.
  */
@@ -20,8 +20,8 @@ object AppLanguage {
     private const val Key = "lang"
 
     fun saved(context: Context): String = runCatching {
-        context.applicationContext.getSharedPreferences(File, Context.MODE_PRIVATE).getString(Key, System) ?: System
-    }.getOrDefault(System)
+        context.applicationContext.getSharedPreferences(File, Context.MODE_PRIVATE).getString(Key, English) ?: English
+    }.getOrDefault(English)
 
     fun set(context: Context, tag: String) {
         runCatching {

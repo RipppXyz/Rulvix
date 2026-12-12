@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
@@ -148,6 +150,13 @@ fun zedMoviesBottomBar(
     } else {
         lerp(zedMoviesTheme.colors.primaryVariant, Color.Black, 0.04f)
     }
+    // Kaca di atas halaman hitam pekat tadinya ikut hitam (blur hitam + putih 6%). Kasih tint abu supaya
+    // pil kelihatan abu tembus pandang seperti navbar Netflix, konten tetap kelihatan di belakangnya.
+    val glassTint = if (page.luminance() < 0.5f) {
+        Color(0xFF5A5A5A).copy(alpha = 0.50f)
+    } else {
+        Color.White.copy(alpha = 0.50f)
+    }
     val barHeightPx = with(density) { BarHeight.toPx() }
     val lensHeightPx = with(density) { LensHeight.toPx() }
     val lensPadPx = with(density) { LensPad.toPx() }
@@ -155,7 +164,10 @@ fun zedMoviesBottomBar(
     Box(
         modifier = modifier
             .onSizeChanged { onHeightChanged(it.height) }
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            )
             .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 14.dp)
     ) {
         Box(
@@ -214,7 +226,7 @@ fun zedMoviesBottomBar(
                                     blur(2.dp.toPx())
                                     lens(24.dp.toPx(), 32.dp.toPx())
                                 },
-                                onDrawSurface = { drawRect(Color.White.copy(alpha = 0.06f)) }
+                                onDrawSurface = { drawRect(glassTint) }
                             )
                         } else {
                             Modifier.clip(shape).background(solidColor)
@@ -263,7 +275,7 @@ fun zedMoviesBottomBar(
                                         scaleX = lensScaleX
                                         scaleY = lensScaleY
                                     },
-                                    onDrawSurface = { drawRect(Color.White.copy(alpha = 0.10f)) }
+                                    onDrawSurface = { drawRect(Color.White.copy(alpha = 0.16f)) }
                                 )
                             } else {
                                 Modifier
@@ -310,11 +322,14 @@ private fun BottomBarItem(
     modifier: Modifier = Modifier
 ) {
     val idle = if (glass) zedMoviesTheme.colors.textPrimary.copy(alpha = 0.78f) else zedMoviesTheme.colors.textSecondary
-    val tint by animateColorAsState(
-        targetValue = if (selected) zedMoviesTheme.colors.textPrimary else idle,
+    val accent = zedMoviesTheme.colors.accent
+    val animatedTint by animateColorAsState(
+        targetValue = if (selected) accent else idle,
         animationSpec = tween(200),
         label = "tabTint"
     )
+    // Mode kaca + lagi digeser: warna ikon ngikutin lensa, makin dekat makin merah.
+    val tint = if (glass && boost > 0f) lerp(idle, accent, boost) else animatedTint
     val label = stringResource(id = navLabel(destination))
     Column(
         modifier = modifier

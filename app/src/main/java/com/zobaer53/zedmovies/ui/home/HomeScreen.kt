@@ -191,6 +191,7 @@ private fun HomeScreen(
                                         }
                                     )
                                 },
+                                onInfo = { if (it.isTv) onTvShowClick(it.id) else onMovieClick(it.id) },
                                 onRemove = onRemoveRecent
                             )
                         }
