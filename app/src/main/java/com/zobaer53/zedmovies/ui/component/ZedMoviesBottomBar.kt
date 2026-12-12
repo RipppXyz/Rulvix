@@ -77,6 +77,7 @@ private val LensPad = 20.dp
 /** Nama tab yang pendek supaya nggak mepet di 5 tab (nama panjang tetap dipakai di tempat lain). */
 private fun navLabel(d: TopLevelDestination): Int = when (d) {
     TopLevelDestination.Home -> R.string.nav_home
+    TopLevelDestination.Klip -> R.string.nav_klip
     TopLevelDestination.Live -> R.string.nav_live
     TopLevelDestination.Search -> R.string.nav_search
     TopLevelDestination.Settings -> R.string.nav_settings
